@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আলোকিত যুব সমাজ সমবায় সমিতি — লাইভ ক্লাউড পোর্টাল</title>
+  <style>
+    :root {
+      --primary: #0a4d3c; --secondary: #147a5e; --accent: #d4edda; --sub: #eaf5ee;
+      --gold: #fef3c7; --gold-fg: #92400e; --paid-bg: #dcfce7; --paid-fg: #166534;
+      --due-bg: #fee2e2; --due-fg: #991b1b; --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; padding: 18px 14px; text-align: center; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 6px 0 0; color: var(--accent); font-size: 13px; }
+    .sync-bar { background: #0f172a; color: #e2e8f0; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 12px; }
+    .sync-bar input { padding: 6px 10px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; width: 320px; max-width: 100%; }
+    .sync-status { padding: 4px 10px; border-radius: 999px; font-weight: 700; background: #334155; color: #cbd5e1; }
+    .sync-status.ok { background: #166534; color: #dcfce7; }
+    .sync-status.err { background: #991b1b; color: #fee2e2; }
+    .sync-status.loading { background: #92400e; color: #fef3c7; }
+    .container { max-width: 1280px; margin: 16px auto; padding: 0 12px 40px; }
+    .toolbar { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    label { font-size: 12px; font-weight: 700; color: #334155; display: flex; flex-direction: column; gap: 4px; }
+    select, input[type="number"], input[type="text"] { padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; color: #0f172a; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    button { border: none; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--sub); color: var(--primary); border: 1px solid var(--secondary); }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .btn-gold { background: var(--gold); color: var(--gold-fg); border: 1px solid #f59e0b; }
+    .btn-danger { background: var(--due-bg); color: var(--due-fg); border: 1px solid #fca5a5; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { background: #fff; color: #334155; border: 1px solid var(--border); padding: 9px 14px; border-radius: 10px; font-weight: 700; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi .lbl { font-size: 12px; color: #64748b; font-weight: 700; }
+    .kpi .val { font-size: 19px; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .panel { display: none; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .panel.active { display: block; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 960px; }
+    th { background: var(--primary); color: #fff; padding: 9px 7px; text-align: center; position: sticky; top: 0; }
+    th.sub { background: var(--secondary); }
+    td { border-bottom: 1px solid #e2e8f0; padding: 6px 7px; }
+    td.num { text-align: right; }
+    td.center { text-align: center; }
+    .badge-paid { background: var(--paid-bg); color: var(--paid-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-due { background: var(--due-bg); color: var(--due-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .add-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; background: var(--sub); padding: 10px; border-radius: 10px; margin-bottom: 12px; }
+    .ie-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    .notice { font-size: 12px; color: #475569; margin-top: 10px; background: #f8fafc; padding: 10px; border-radius: 8px; border-left: 4px solid var(--secondary); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>আলোকিত যুব সমাজ সমবায় সমিতি</h1>
+    <p>লাইভ Google Sheets সিংকযুক্ত সঞ্চয়, আয়-ব্যয় ও আনুপাতিক লভ্যাংশ পোর্টাল</p>
+  </header>
+  <div class="sync-bar">
+    <span><b>API URL:</b></span>
+    <input id="apiUrlInput" type="text" value="https://script.google.com/macros/s/AKfycbxqSDuE7HLIAchPLPvDgRcD5tNlM1pXHCP-EMFRBrBZTDfT2AYLjMzl4yb_ieAgR5ZqVg/exec" />
+    <button class="btn-cloud" onclick="saveApiUrl()">URL সেভ</button>
+    <button class="btn-primary" onclick="loadFromCloud()">ক্লাউড থেকে লোড</button>
+    <button class="btn-gold" onclick="saveToCloud()">ক্লাউডে সেভ</button>
+    <span class="sync-status" id="syncStatus">প্রস্তুত</span>
+  </div>
+  <div class="container">
+    <div class="toolbar">
+      <div class="controls">
+        <label>বছর <select id="yearSelect" onchange="changeYear()"><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></label>
+        <label>মাস <select id="monthSelect" onchange="renderAll()"><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option></select></label>
+        <label>প্রতি শেয়ার (৳) <input id="shareRate" type="number" value="2000" min="100" step="100" onchange="renderAll()" /></label>
+        <label>খুঁজুন <input id="searchInput" type="text" placeholder="নাম বা নং..." oninput="renderMonthlyTable()" /></label>
+      </div>
+      <div class="btn-group">
+        <button class="btn-primary" onclick="saveState(false)">লোকাল সেভ</button>
+        <button class="btn-secondary" onclick="exportCSV()">CSV</button>
+        <button class="btn-gold" onclick="window.print()">প্রিন্ট</button>
+        <button class="btn-danger" onclick="resetMonthEntries()">মাস রিসেট</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-monthly" onclick="switchTab('monthly')">মাসিক রেজিস্টার</button>
+      <button class="tab-btn" id="tab-yearly" onclick="switchTab('yearly')">বার্ষিক ও লভ্যাংশ</button>
+      <button class="tab-btn" id="tab-ie" onclick="switchTab('ie')">আয় / ব্যয়</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val" id="kpiMembers">0</div></div>
+      <div class="kpi"><div class="lbl">বিগত বছরের জমা</div><div class="val" id="kpiPrev">৳0</div></div>
+      <div class="kpi"><div class="lbl">চলতি বছরের জমা</div><div class="val" id="kpiCur">৳0</div></div>
+      <div class="kpi"><div class="lbl">বিনিয়োগ লভ্যাংশ</div><div class="val" id="kpiDiv">৳0</div></div>
+      <div class="kpi"><div class="lbl">সর্বমোট</div><div class="val" id="kpiGrand">৳0</div></div>
+    </div>
+    <div class="panel active" id="panel-monthly">
+      <div class="add-box">
+        <input id="newMemNo" type="number" placeholder="সদস্য নং" />
+        <input id="newMemName" type="text" placeholder="সদস্যের নাম" />
+        <input id="newMemShares" type="number" value="1" min="1" placeholder="শেয়ার" />
+        <button class="btn-primary" onclick="addMember()">+ সদস্য যুক্ত</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>ক্রমিক</th><th>নং</th><th>নাম</th><th>শেয়ার</th><th>নির্ধারিত</th><th>তারিখ</th><th>মাধ্যম</th><th>অবস্থা</th><th>মন্তব্য</th></tr></thead><tbody id="monthlyBody"></tbody></table></div>
+      <div class="notice" id="monthlySummaryText"></div>
+    </div>
+    <div class="panel" id="panel-yearly">
+      <div class="table-wrap"><table><thead><tr><th>ক্রমিক</th><th>নং</th><th>নাম</th><th>শেয়ার</th><th class="sub">বিগত</th><th class="sub">জানু</th><th class="sub">ফেব</th><th class="sub">মার্চ</th><th class="sub">এপ্রিল</th><th class="sub">মে</th><th class="sub">জুন</th><th class="sub">জুলাই</th><th class="sub">আগস্ট</th><th class="sub">সেপ্টে</th><th class="sub">অক্টো</th><th class="sub">নভে</th><th class="sub">ডিসে</th><th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody id="yearlyBody"></tbody></table></div>
+    </div>
+    <div class="panel" id="panel-ie">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">মোট আয়</div><div class="val" id="ieIncomeTotal">৳0</div></div>
+        <div class="kpi"><div class="lbl">মোট ব্যয়</div><div class="val" id="ieExpenseTotal">৳0</div></div>
+        <div class="kpi"><div class="lbl">নিট উদ্বৃত্ত</div><div class="val" id="ieNetTotal">৳0</div></div>
+        <div class="kpi"><div class="lbl">প্রতি ৳১,০০০ জমায় লভ্যাংশ</div><div class="val" id="ieRatePer1k">৳0.00</div></div>
+      </div>
+      <div class="ie-grid">
+        <div><h3>আয়</h3><div class="add-box"><input id="incTitle" type="text" placeholder="খাত" /><input id="incAmount" type="number" placeholder="৳" /><button class="btn-primary" onclick="addIncome()">+ আয়</button></div><div class="table-wrap"><table style="min-width:100%"><thead><tr><th>খাত</th><th>৳</th><th>মুছুন</th></tr></thead><tbody id="incomeBody"></tbody></table></div></div>
+        <div><h3>ব্যয়</h3><div class="add-box"><input id="expTitle" type="text" placeholder="খাত" /><input id="expAmount" type="number" placeholder="৳" /><button class="btn-danger" onclick="addExpense()">+ ব্যয়</button></div><div class="table-wrap"><table style="min-width:100%"><thead><tr><th>খাত</th><th>৳</th><th>মুছুন</th></tr></thead><tbody id="expenseBody"></tbody></table></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const DEFAULT_MEMBERS = [];
+    const MONTH_CODES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const PAY_METHODS = ["","bKash","Nagad","Rocket","Upay","Bank Transfer","Cash","Cheque"];
+    const API_URL_KEY = "alokito_jubo_samaj_api_url";
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxqSDuE7HLIAchPLPvDgRcD5tNlM1pXHCP-EMFRBrBZTDfT2AYLjMzl4yb_ieAgR5ZqVg/exec";
+    const DEFAULT_YEAR = "2026";
+    function getApiUrl() { return (localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL).trim(); }
+    function saveApiUrl() { const v = document.getElementById("apiUrlInput").value.trim(); localStorage.setItem(API_URL_KEY, v); setStatus(v ? "URL সেভ হয়েছে" : "অফলাইন", v ? "loading" : ""); }
+    function setStatus(m, c) { const e = document.getElementById("syncStatus"); e.textContent = m; e.className = "sync-status " + (c || ""); }
+    function storageKey(y) { return "alokito_jubo_samaj_portal_" + y; }
+    function loadYearState(y) {
+      const raw = localStorage.getItem(storageKey(y));
+      if (raw) { try { return JSON.parse(raw); } catch(e) {} }
+      const records = {};
+      DEFAULT_MEMBERS.forEach(m => { records[m.no] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) }; });
+      return { members: DEFAULT_MEMBERS.slice(), records, incomes: [{title:"বিনিয়োগ লভ্যাংশ / মুনাফা", amount:0, locked:true}], expenses: [] };
+    }
+    let currentYear = DEFAULT_YEAR;
+    let state = loadYearState(currentYear);
+    async function loadFromCloud() {
+      const url = getApiUrl(); if (!url) return;
+      setStatus("লোড হচ্ছে...", "loading");
+      try {
+        const res = await fetch(url + "?action=load&year=" + encodeURIComponent(currentYear));
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          state = json.data; localStorage.setItem(storageKey(currentYear), JSON.stringify(state)); renderAll();
+          setStatus("সিংকড (" + (json.updatedAt || currentYear) + ")", "ok");
+        } else { setStatus("ক্লাউডে ডাটা নেই (ক্লাউডে সেভ চাপুন)", "loading"); }
+      } catch (e) { setStatus("লোড ব্যর্থ: " + e.message, "err"); }
+    }
+    async function saveToCloud() {
+      const url = getApiUrl(); if (!url) return;
+      setStatus("সেভ হচ্ছে...", "loading");
+      try {
+        const res = await fetch(url, { method: "POST", headers: {"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({year: currentYear, data: state}) });
+        const json = await res.json();
+        if (json.status === "success") { localStorage.setItem(storageKey(currentYear), JSON.stringify(state)); setStatus("সেভ হয়েছে (" + json.updatedAt + ")", "ok"); }
+        else { setStatus("সেভ ব্যর্থ", "err"); }
+      } catch (e) { setStatus("নেটওয়ার্ক/CORS ত্রুটি", "err"); }
+    }
+    function changeYear() { saveState(true); currentYear = document.getElementById("yearSelect").value; state = loadYearState(currentYear); renderAll(); loadFromCloud(); }
+    function saveState(s) { localStorage.setItem(storageKey(currentYear), JSON.stringify(state)); if (!s) alert("সেভ হয়েছে"); }
+    function switchTab(t) { ["monthly","yearly","ie"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("panel-"+x).classList.toggle("active", x===t); }); renderAll(); }
+    function getDateOptions(y, mIdx, sel) {
+      const m = mIdx + 1, days = new Date(parseInt(y,10), m, 0).getDate();
+      let o = '<option value="">-- তারিখ --</option>';
+      for (let d=1; d<=days; d++) { const val = String(d).padStart(2,"0")+"/"+String(m).padStart(2,"0")+"/"+y; o += '<option value="'+val+'"'+(val===sel?' selected':'')+'>'+val+'</option>'; }
+      return o;
+    }
+    function fmtBDT(n) { return "৳" + Math.round(n||0).toLocaleString("en-IN"); }
+    function getDividendPool() { return state.incomes.reduce((a,b) => a + (Number(b.amount)||0), 0); }
+    function computeTotals() {
+      const rate = Number(document.getElementById("shareRate").value) || 2000;
+      let totalPrev = 0, totalCur = 0;
+      const rows = state.members.map(m => {
+        if (!state.records[m.no]) state.records[m.no] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+        const rec = state.records[m.no], prev = Number(rec.prevYear)||0;
+        const monthAmounts = rec.months.map(md => md.status === "Paid" ? m.shares * rate : 0);
+        const cur = monthAmounts.reduce((a,b) => a+b, 0);
+        totalPrev += prev; totalCur += cur;
+        return { m, rec, prev, monthAmounts, cur, base: prev + cur };
+      });
+      const totalBase = totalPrev + totalCur, divPool = getDividendPool();
+      rows.forEach(r => { r.dividend = totalBase > 0 ? (r.base/totalBase)*divPool : 0; r.grand = r.base + r.dividend; });
+      return { rows, totalPrev, totalCur, totalBase, divPool };
+    }
+    function renderMonthlyTable() {
+      const mIdx = Number(document.getElementById("monthSelect").value), rate = Number(document.getElementById("shareRate").value)||2000;
+      const q = (document.getElementById("searchInput").value||"").trim().toLowerCase();
+      const body = document.getElementById("monthlyBody"); body.innerHTML = "";
+      let paidC=0, dueC=0, paidA=0, dueA=0;
+      state.members.forEach((m, idx) => {
+        const rec = state.records[m.no], md = rec.months[mIdx], due = m.shares*rate;
+        if (md.status === "Paid") { paidC++; paidA += due; } else { dueC++; dueA += due; }
+        if (q && !m.name.toLowerCase().includes(q) && !String(m.no).includes(q)) return;
+        const pm = PAY_METHODS.map(p => '<option value="'+p+'"'+(md.method===p?' selected':'')+'>'+(p||'-- মাধ্যম --')+'</option>').join("");
+        const tr = document.createElement("tr");
+        tr.innerHTML = '<td class="center">'+(idx+1)+'</td><td class="center"><b>'+m.no+'</b></td><td><b>'+m.name+'</b></td><td class="center">'+m.shares+'</td><td class="num"><b>'+fmtBDT(due)+'</b></td>'+
+          '<td class="center"><select onchange="updateMonthField('+m.no+','+mIdx+',\'date\',this.value)">'+getDateOptions(currentYear,mIdx,md.date)+'</select></td>'+
+          '<td class="center"><select onchange="updateMonthField('+m.no+','+mIdx+',\'method\',this.value)">'+pm+'</select></td>'+
+          '<td class="center"><select class="'+(md.status==='Paid'?'badge-paid':'badge-due')+'" onchange="updateMonthField('+m.no+','+mIdx+',\'status\',this.value)"><option value="Due"'+(md.status==='Due'?' selected':'')+'>Due</option><option value="Paid"'+(md.status==='Paid'?' selected':'')+'>Paid</option></select></td>'+
+          '<td><input type="text" value="'+(md.remark||'')+'" onchange="updateMonthField('+m.no+','+mIdx+',\'remark\',this.value)"/></td>';
+        body.appendChild(tr);
+      });
+      document.getElementById("monthlySummaryText").innerHTML = '<b>সামারি:</b> Paid ' + paidC + ' জন (' + fmtBDT(paidA) + ') | Due ' + dueC + ' জন (' + fmtBDT(dueA) + ')';
+    }
+    function updateMonthField(no, mIdx, f, v) { state.records[no].months[mIdx][f] = v; saveState(true); renderAll(); }
+    function updatePrevYear(no, v) { state.records[no].prevYear = Number(v)||0; saveState(true); renderKPIs(); renderYearlyTable(); }
+    function renderYearlyTable() {
+      const { rows } = computeTotals(), body = document.getElementById("yearlyBody"); body.innerHTML = "";
+      rows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = '<td class="center">'+(idx+1)+'</td><td class="center">'+r.m.no+'</td><td><b>'+r.m.name+'</b></td><td class="center">'+r.m.shares+'</td>'+
+          '<td class="center"><input type="number" style="width:95px;text-align:right" value="'+r.prev+'" onchange="updatePrevYear('+r.m.no+',this.value)"/></td>'+
+          r.monthAmounts.map(a => '<td class="num">'+fmtBDT(a)+'</td>').join("")+
+          '<td class="num"><b>'+fmtBDT(r.cur)+'</b></td><td class="num"><b>'+fmtBDT(r.dividend)+'</b></td><td class="num"><b>'+fmtBDT(r.grand)+'</b></td>';
+        body.appendChild(tr);
+      });
+    }
+    function renderIE() {
+      const ib = document.getElementById("incomeBody"), eb = document.getElementById("expenseBody"); ib.innerHTML = ""; eb.innerHTML = "";
+      state.incomes.forEach((it, i) => { const tr = document.createElement("tr"); tr.innerHTML = '<td>'+it.title+'</td><td class="num"><input type="number" style="width:110px;text-align:right" value="'+it.amount+'" onchange="state.incomes['+i+'].amount=Number(this.value)||0;saveState(true);renderAll();"/></td><td class="center">'+(it.locked?'-':'<button class="btn-danger" onclick="state.incomes.splice('+i+',1);saveState(true);renderAll();">X</button>')+'</td>'; ib.appendChild(tr); });
+      state.expenses.forEach((it, i) => { const tr = document.createElement("tr"); tr.innerHTML = '<td>'+it.title+'</td><td class="num">'+fmtBDT(it.amount)+'</td><td class="center"><button class="btn-danger" onclick="state.expenses.splice('+i+',1);saveState(true);renderAll();">X</button></td>'; eb.appendChild(tr); });
+      const inc = getDividendPool(), exp = state.expenses.reduce((a,b) => a+(Number(b.amount)||0), 0), { totalBase } = computeTotals();
+      document.getElementById("ieIncomeTotal").textContent = fmtBDT(inc);
+      document.getElementById("ieExpenseTotal").textContent = fmtBDT(exp);
+      document.getElementById("ieNetTotal").textContent = fmtBDT(inc - exp);
+      document.getElementById("ieRatePer1k").textContent = "৳" + (totalBase > 0 ? ((inc/totalBase)*1000).toFixed(2) : "0.00");
+    }
+    function addIncome() { const t = document.getElementById("incTitle").value.trim(), a = Number(document.getElementById("incAmount").value)||0; if (!t) return; state.incomes.push({title:t,amount:a,locked:false}); document.getElementById("incTitle").value=""; document.getElementById("incAmount").value=""; saveState(true); renderAll(); }
+    function addExpense() { const t = document.getElementById("expTitle").value.trim(), a = Number(document.getElementById("expAmount").value)||0; if (!t) return; state.expenses.push({title:t,amount:a}); document.getElementById("expTitle").value=""; document.getElementById("expAmount").value=""; saveState(true); renderAll(); }
+    function addMember() { const no = Number(document.getElementById("newMemNo").value), name = document.getElementById("newMemName").value.trim(), shares = Number(document.getElementById("newMemShares").value)||1; if (!no||!name) return; if (state.members.some(m=>m.no===no)) return alert("সদস্য নং আছে"); state.members.push({no,name,shares,status:"Due"}); state.records[no] = {prevYear:0,months:Array.from({length:12},()=>({date:"",method:"",status:"Due",remark:""}))}; document.getElementById("newMemNo").value=""; document.getElementById("newMemName").value=""; saveState(true); renderAll(); }
+    function resetMonthEntries() { const mIdx = Number(document.getElementById("monthSelect").value); if (!confirm("রিসেট করবেন?")) return; state.members.forEach(m => state.records[m.no].months[mIdx] = {date:"",method:"",status:"Due",remark:""}); saveState(true); renderAll(); }
+    function exportCSV() { const { rows } = computeTotals(); let csv = "No,Name,Shares,PrevYear,"+MONTH_CODES.join(",")+",CurrentYear,Dividend,GrandTotal\n"; rows.forEach(r => csv += [r.m.no,'"'+r.m.name+'"',r.m.shares,r.prev,...r.monthAmounts,r.cur,r.dividend.toFixed(2),r.grand.toFixed(2)].join(",")+"\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})); a.download = "Alokito_"+currentYear+".csv"; a.click(); }
+    function renderKPIs() { const { totalPrev, totalCur, divPool } = computeTotals(); document.getElementById("kpiMembers").textContent = state.members.length+" জন"; document.getElementById("kpiPrev").textContent = fmtBDT(totalPrev); document.getElementById("kpiCur").textContent = fmtBDT(totalCur); document.getElementById("kpiDiv").textContent = fmtBDT(divPool); document.getElementById("kpiGrand").textContent = fmtBDT(totalPrev+totalCur+divPool); }
+    function renderAll() { renderKPIs(); renderMonthlyTable(); renderYearlyTable(); renderIE(); }
+    renderAll();
+    if (getApiUrl()) loadFromCloud();
+  </script>
+</body>
+</html>
