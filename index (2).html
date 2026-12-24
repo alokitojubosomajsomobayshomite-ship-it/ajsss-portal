@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আলোকিত যুব সমাজ সমবায় সমিতি — পোর্টাল</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root {
+      --primary: #073b3a; --secondary: #0f6e56; --accent: #16a34a; --gold: #d4af37;
+      --gold-soft: #fef3c7; --gold-fg: #78350f; --sub: #eef7f3; --bg: #eef5f0; --card: #ffffff;
+      --paid-bg: #dcfce7; --paid-fg: #14532d; --due-bg: #fee2e2; --due-fg: #7f1d1d;
+      --pending-bg: #fef9c3; --pending-fg: #854d0e; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569; --blue: #1d4ed8; --red: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: linear-gradient(180deg, #dff2e6 0%, #f3f7f4 45%, #e8f1eb 100%);
+      color: var(--text); font-family: 'Segoe UI', Tahoma, sans-serif; min-height: 100vh;
+    }
+    .hero-header {
+      background: linear-gradient(125deg, #042826 0%, var(--primary) 45%, var(--secondary) 100%);
+      color: #fff; padding: 18px 20px; border-bottom: 4px solid var(--gold);
+      box-shadow: 0 8px 24px rgba(4, 40, 38, 0.22);
+    }
+    .hero-inner {
+      max-width: 1380px; margin: 0 auto; display: flex; align-items: center;
+      justify-content: center; gap: 18px; flex-wrap: wrap; text-align: center;
+    }
+    .hero-logo {
+      width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--gold); background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+    .hero-title { margin: 0; font-size: 26px; font-weight: 900; }
+    .hero-sub { margin: 4px 0 8px; font-size: 13.5px; color: #d1fae5; font-weight: 600; line-height: 1.5; }
+    .hero-slogan {
+      display: inline-block; background: rgba(255,255,255,0.14); border: 1px solid rgba(212,175,55,0.75);
+      color: #fef08a; padding: 4px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    }
+    .portal-shell {
+      max-width: 1360px; margin: 22px auto; padding: 0 14px 36px;
+      display: grid; grid-template-columns: 300px minmax(340px, 440px) 320px;
+      gap: 18px; align-items: start; justify-content: center;
+    }
+    @media (max-width: 1080px) { .portal-shell { grid-template-columns: 1fr; max-width: 560px; } }
+    .side-col { display: flex; flex-direction: column; gap: 14px; }
+    .stat-card {
+      background: #fff; border: 1px solid #bbf7d0; border-left: 5px solid var(--secondary);
+      border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+    }
+    .stat-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: #dcfce7; color: var(--primary); }
+    .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 21px; font-weight: 900; color: var(--primary); margin-top: 2px; }
+    .clock-card { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; border-radius: 14px; padding: 16px; border: 2px solid rgba(212,175,55,0.65); }
+    .clock-time { font-size: 24px; font-weight: 900; margin: 4px 0; }
+    .clock-date { font-size: 13px; color: #d1fae5; }
+    .rules-card, .notice-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .card-hdr { background: linear-gradient(125deg, var(--primary), var(--secondary)); color: #fff; padding: 12px 16px; font-weight: 800; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+    .card-body { padding: 14px 16px; }
+    .rules-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+    .notice-item { border-bottom: 1px dashed #cbd5e1; padding: 10px 0; font-size: 13px; }
+    .notice-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .notice-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+    .login-card { background: #fff; border: 2px solid var(--secondary); border-radius: 20px; overflow: hidden; }
+    .login-hdr { background: linear-gradient(125deg, var(--primary), var(--secondary)); color: #fff; padding: 16px; text-align: center; font-size: 20px; font-weight: 900; }
+    .login-body { padding: 22px; }
+    .login-body label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .input-wrap { position: relative; margin-bottom: 14px; }
+    .input-wrap input { width: 100%; padding: 11px 40px 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #f8fafc; }
+    .eye-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; color: var(--muted); border: none; cursor: pointer; }
+    .btn-login { width: 100%; padding: 12px; border-radius: 11px; font-size: 15px; font-weight: 800; background: linear-gradient(125deg, var(--primary), var(--accent)); color: #fff; border: none; cursor: pointer; }
+    .trust-strip { margin-top: 14px; background: #dcfce7; border: 1px solid #86efac; color: #14532d; border-radius: 10px; padding: 10px; text-align: center; font-size: 12.5px; font-weight: 700; }
+    .msg { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; text-align: center; font-weight: 700; }
+    .portal-footer { background: linear-gradient(125deg, #042826, var(--primary)); color: #e2e8f0; padding: 14px 18px; text-align: center; font-size: 12.5px; border-top: 3px solid var(--gold); }
+
+    .wrap { max-width: 1440px; margin: 16px auto; padding: 0 12px 44px; display: none; }
+    .top-bar { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="number"], input[type="text"], input[type="password"], input[type="date"] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; background: #fff; }
+    button { border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-teal { background: var(--secondary); color: #fff; }
+    .btn-gold { background: var(--gold-soft); color: var(--gold-fg); border: 1px solid #eab308; }
+    .btn-danger { background: var(--due-bg); color: var(--due-fg); border: 1px solid #fca5a5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-top: 3px solid var(--secondary); border-radius: 12px; padding: 12px; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .panel { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px; }
+    .sheet-banner { background: linear-gradient(125deg, var(--primary), var(--secondary)); color: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; border-left: 5px solid var(--gold); }
+    .sheet-banner img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; object-fit: cover; }
+    .sheet-banner h2 { margin: 0; font-size: 17px; }
+    .sheet-banner .sub { margin-top: 3px; font-size: 12px; color: #d1fae5; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { background: #fff; border: 1px solid var(--border); color: #334155; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 760px; }
+    table.savings-table { min-width: 1320px; }
+    th { background: var(--primary); color: #fff; padding: 9px 6px; text-align: center; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #eef2f6; padding: 6px; text-align: center; white-space: nowrap; }
+    td.name-col { text-align: left; font-weight: 600; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .m-amt { cursor: pointer; font-weight: 700; border-radius: 6px; padding: 3px 6px; display: inline-block; min-width: 56px; text-align: right; }
+    .m-paid { background: var(--paid-bg); color: var(--paid-fg); }
+    .m-due { background: #f8fafc; color: #94a3b8; border: 1px dashed #cbd5e1; }
+    .total-row td { background: var(--sub); font-weight: 800; color: var(--primary); border-top: 2px solid var(--primary); }
+    .badge-paid { background: var(--paid-bg); color: var(--paid-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-due { background: var(--due-bg); color: var(--due-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-pending { background: var(--pending-bg); color: var(--pending-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .status-pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e2e8f0; }
+    .pay-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header class="hero-header">
+    <div class="hero-inner">
+      <img class="hero-logo" src="logo.png" alt="লোগো" />
+      <div>
+        <h1 class="hero-title">আলোকিত যুব সমাজ সমবায় সমিতি</h1>
+        <div class="hero-sub">Alokito Jubo Somaj Somobay Samity • কার্যনির্বাহী কমিটি<br/>ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
+        <div class="hero-slogan">“একতা, সহযোগিতা ও সমৃদ্ধির পথে এগিয়ে চলি”</div>
+      </div>
+    </div>
+  </header>
+
+  <div id="loginScreen">
+    <div class="portal-shell">
+      <div class="side-col">
+        <div class="stat-card"><div class="stat-icon">👥</div><div><div class="stat-lbl">মোট সদস্য</div><div class="stat-val">55 জন</div></div></div>
+        <div class="stat-card"><div class="stat-icon">📈</div><div><div class="stat-lbl">মোট শেয়ার</div><div class="stat-val">74 টি</div></div></div>
+        <div class="clock-card"><div style="font-size:12px;font-weight:700;color:#fef08a;">🕒 বর্তমান সময় ও তারিখ</div><div class="clock-time" id="liveClock">--:--:--</div><div class="clock-date" id="liveDate">লোড হচ্ছে...</div></div>
+        <div class="rules-card">
+          <div class="card-hdr"><span>📜 সমিতির নিয়মাবলী</span></div>
+          <div class="card-body">
+            <ul class="rules-list" id="portalRulesList">
+              <li>প্রতি মাসে নির্ধারিত শেয়ার অনুযায়ী সঞ্চয় জমা দিতে হবে।</li>
+              <li>bKash / Nagad / Bank পেমেন্টের TrxID ও রসিদ সংরক্ষণ করুন।</li>
+              <li>অ্যাডমিন অনুমোদনের পর পেমেন্ট চূড়ান্ত ও ডাউনলোডযোগ্য হবে।</li>
+              <li>বার্ষিক লভ্যাংশ সদস্যের মোট জমার অনুপাতে বণ্টিত হবে।</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="login-hdr">🔐 লগইন করুন</div>
+        <div class="login-body">
+          <label>সদস্য নং (অথবা <code>admin</code>)</label>
+          <div class="input-wrap"><input id="loginMemberNo" type="text" placeholder="উদাহরণ: 101" /></div>
+          <label>PIN</label>
+          <div class="input-wrap">
+            <input id="loginPin" type="password" placeholder="আপনার PIN লিখুন" />
+            <button type="button" class="eye-btn" onclick="togglePinEye()">👁️</button>
+          </div>
+          <button class="btn-login" onclick="doLogin()">➔ লগইন</button>
+          <div class="msg" id="loginMsg"></div>
+          <div class="trust-strip">🛡️ নিরাপদ ও বিশ্বাসযোগ্য সমবায় ব্যবস্থা</div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="notice-card">
+          <div class="card-hdr"><span>📢 নোটিশ বোর্ড</span><span>Live</span></div>
+          <div class="card-body" id="portalNoticeList">
+            <div class="notice-item"><b style="color:var(--red);">●</b> কার্যনির্বাহী কমিটির মাসিক সভা ও বার্ষিক হিসাব পর্যালোচনা।<div class="notice-meta">📅 24-12-2026</div></div>
+            <div class="notice-item"><b style="color:var(--accent);">●</b> সকল সদস্যের মাসিক সঞ্চয় ও পেমেন্ট রিকোয়েস্ট সময়মতো জমা দিন।<div class="notice-meta">📅 20-12-2026</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap" id="appWrap">
+    <div class="top-bar">
+      <div class="controls">
+        <b id="whoLabel"></b>
+        <span class="status-pill" id="syncPill">প্রস্তুত</span>
+        <label>বছর: <select id="yearSelect" onchange="onYearChange()"></select></label>
+      </div>
+      <div class="controls" id="adminButtons" style="display:none;">
+        <button class="btn-primary" onclick="adminLoad()">ক্লাউড থেকে লোড</button>
+        <button class="btn-gold" onclick="adminSave()">ক্লাউডে সেভ</button>
+      </div>
+      <button class="btn-danger" onclick="doLogout()">লগআউট</button>
+    </div>
+
+    <div id="memberView" style="display:none;">
+      <div class="sheet-banner">
+        <img src="logo.png" alt="লোগো" />
+        <div>
+          <h2 id="memberBannerTitle">সদস্য হিসাব বিবরণী</h2>
+          <div class="sub" id="memberBannerSub">ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
+        </div>
+      </div>
+      <div class="kpi-grid" id="memberKpis"></div>
+      <div class="panel">
+        <h3>💳 পেমেন্ট রিকোয়েস্ট</h3>
+        <div class="pay-form-grid">
+          <select id="payMonth">
+            <option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option>
+            <option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option>
+            <option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option>
+          </select>
+          <input id="payAmount" type="number" placeholder="পরিমাণ (৳)" />
+          <input id="payDue" type="number" placeholder="Due Amount (৳)" value="0" />
+          <input id="payFee" type="number" placeholder="Transaction Fee (৳)" value="0" />
+          <select id="payMethod"><option value="Bank">Bank</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Cash">Cash</option></select>
+          <input id="payTrx" type="text" placeholder="Transaction ID / Ref" />
+          <input id="payDate" type="date" />
+          <button class="btn-primary" onclick="submitPaymentRequest()">পাঠান</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>মাস</th><th>পরিমাণ</th><th>Due</th><th>Fee</th><th>মাধ্যম</th><th>TrxID</th><th>অবস্থা</th><th>রসিদ</th></tr></thead><tbody id="memberPayReqBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminView" style="display:none;">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-savings" onclick="switchAdminTab('savings')">বার্ষিক সঞ্চয় (১২ মাস)</button>
+        <button class="tab-btn" id="tab-approvals" onclick="switchAdminTab('approvals')">পেমেন্ট অনুমোদন</button>
+        <button class="tab-btn" id="tab-notices" onclick="switchAdminTab('notices')">নোটিশ ও নিয়মাবলী</button>
+      </div>
+      <div class="kpi-grid" id="adminKpis"></div>
+
+      <div class="panel" id="admin-savings">
+        <div class="sheet-banner">
+          <img src="logo.png" alt="লোগো" />
+          <div>
+            <h2>আলোকিত যুব সমাজ সমবায় সমিতি — বার্ষিক সঞ্চয় হিসাব</h2>
+            <div class="sub" id="savingsSubtitle">ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="savings-table">
+            <thead><tr><th>নং</th><th>নাম</th><th>বিগত</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>চলতি</th><th>সর্বমোট</th></tr></thead>
+            <tbody id="adminSavingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="admin-approvals" style="display:none;">
+        <div class="table-wrap">
+          <table><thead><tr><th>নং</th><th>নাম</th><th>মাস</th><th>পরিমাণ</th><th>মাধ্যম</th><th>TrxID</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="adminApprovalBody"></tbody></table>
+        </div>
+      </div>
+
+      <div class="panel" id="admin-notices" style="display:none;">
+        <h3>📢 নোটিশ ও নিয়মাবলী আপডেট</h3>
+        <div class="controls" style="margin-bottom:10px;">
+          <input id="newNoticeText" type="text" placeholder="নতুন নোটিশ লিখুন..." style="min-width:260px;" />
+          <button class="btn-primary" onclick="addNotice()">+ নোটিশ যোগ</button>
+        </div>
+        <div id="adminNoticeList" style="margin-bottom:14px;"></div>
+        <h4>নিয়মাবলী (প্রতি লাইনে একটি)</h4>
+        <textarea id="adminRulesTextarea" rows="5" style="width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;"></textarea>
+        <div style="margin-top:10px;"><button class="btn-teal" onclick="saveNoticesAndRules()">সেভ ও প্রিভিউ আপডেট</button></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="portal-footer">© 2026 আলোকিত যুব সমাজ সমবায় সমিতি • ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</footer>
+
+  <script>
+    const LOGO_SRC = "logo.png";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxqSDuE7HLIAchPLPvDgRcD5tNlM1pXHCP-EMFRBrBZTDfT2AYLjMzl4yb_ieAgR5ZqVg/exec";
+    const DEFAULT_MEMBERS = [{"no": 101, "name": "মোঃ সোহেল", "shares": 4, "status": "Due"}, {"no": 102, "name": "মোঃ মোক্তার হোসেন", "shares": 3, "status": "Due"}, {"no": 103, "name": "মোঃ নুর রহমান", "shares": 1, "status": "Due"}, {"no": 104, "name": "মোঃ ফারুক হোসাইন", "shares": 1, "status": "Due"}, {"no": 105, "name": "কাউছার মাদবর", "shares": 5, "status": "Due"}, {"no": 106, "name": "সাজ্জাদ মাদবর", "shares": 2, "status": "Due"}, {"no": 107, "name": "মনির শেখ", "shares": 2, "status": "Due"}, {"no": 108, "name": "জাহাঙ্গীর ভূঁইয়া", "shares": 1, "status": "Due"}, {"no": 109, "name": "মোঃ নিজাম উদ্দিন", "shares": 2, "status": "Due"}, {"no": 110, "name": "সুরমা আক্তার", "shares": 1, "status": "Due"}, {"no": 111, "name": "মনির হাওলাদার", "shares": 1, "status": "Due"}, {"no": 112, "name": "উম্মে হাবিবা", "shares": 1, "status": "Due"}, {"no": 113, "name": "আকাশ কোতোয়াল", "shares": 2, "status": "Due"}, {"no": 114, "name": "সোহেল ছৈয়াল", "shares": 1, "status": "Due"}, {"no": 115, "name": "মাকসুদুল হাসান হৃদয়", "shares": 2, "status": "Due"}, {"no": 116, "name": "মাহবুব হাওলাদার", "shares": 2, "status": "Due"}, {"no": 117, "name": "আব্দুল্লাহ আল মামুন", "shares": 1, "status": "Due"}, {"no": 118, "name": "রেজা উলকারিম", "shares": 1, "status": "Due"}, {"no": 119, "name": "সালমান খান", "shares": 1, "status": "Due"}, {"no": 120, "name": "রাসেল মাদবর", "shares": 1, "status": "Due"}, {"no": 121, "name": "আশিক খান", "shares": 2, "status": "Due"}, {"no": 122, "name": "ইউসুফ সরদার", "shares": 1, "status": "Due"}, {"no": 123, "name": "মোঃ শরীফ", "shares": 1, "status": "Due"}, {"no": 124, "name": "জোবায়ের", "shares": 1, "status": "Due"}, {"no": 125, "name": "গোলাম আহাদ", "shares": 1, "status": "Due"}, {"no": 126, "name": "রুম্মান হাওলাদার", "shares": 1, "status": "Due"}, {"no": 127, "name": "দিদার বেপারী", "shares": 1, "status": "Due"}, {"no": 128, "name": "সিয়াম খান", "shares": 1, "status": "Due"}, {"no": 129, "name": "সাইফুল ইসলাম", "shares": 1, "status": "Due"}, {"no": 130, "name": "আহাদ আকাশ", "shares": 1, "status": "Due"}, {"no": 131, "name": "মোঃ আনোয়ার", "shares": 1, "status": "Due"}, {"no": 132, "name": "মোঃ সজিব", "shares": 1, "status": "Due"}, {"no": 133, "name": "মামুন বেপারী", "shares": 1, "status": "Due"}, {"no": 134, "name": "মারুফ বেপারী", "shares": 1, "status": "Due"}, {"no": 135, "name": "মাসুদ বেপারী", "shares": 1, "status": "Due"}, {"no": 136, "name": "বোরহান হাওলাদার", "shares": 1, "status": "Due"}, {"no": 137, "name": "সুজন মৃধা", "shares": 1, "status": "Due"}, {"no": 138, "name": "ইব্রাহিম মোল্লা", "shares": 2, "status": "Due"}, {"no": 139, "name": "জহিরুল ভূঁইয়া", "shares": 1, "status": "Due"}, {"no": 140, "name": "রায়হান হাওলাদার", "shares": 1, "status": "Due"}, {"no": 141, "name": "মোঃ শাহাদাত হোসেন শুভ", "shares": 1, "status": "Due"}, {"no": 142, "name": "হাসান মাতাব্বর", "shares": 2, "status": "Due"}, {"no": 143, "name": "হেলাল কাজী", "shares": 1, "status": "Due"}, {"no": 144, "name": "আশরাফ আলী", "shares": 1, "status": "Due"}, {"no": 145, "name": "ইমন সরদার", "shares": 1, "status": "Due"}, {"no": 146, "name": "সালাম হাওলাদার", "shares": 1, "status": "Due"}, {"no": 147, "name": "দীন ইসলাম রাড়ী", "shares": 1, "status": "Due"}, {"no": 148, "name": "মোঃ আল-আমিন", "shares": 1, "status": "Due"}, {"no": 149, "name": "মোঃ নয়ন খান", "shares": 1, "status": "Due"}, {"no": 150, "name": "সিপন শেখ", "shares": 2, "status": "Due"}, {"no": 151, "name": "কামাল হোসেন মতিন", "shares": 1, "status": "Due"}, {"no": 152, "name": "লুৎফর", "shares": 1, "status": "Due"}, {"no": 153, "name": "মোঃ রবিন মিয়া", "shares": 1, "status": "Due"}, {"no": 154, "name": "মোঃ কাজল হাওলাদার", "shares": 1, "status": "Due"}, {"no": 155, "name": "নয়ন শেখ", "shares": 1, "status": "Due"}];
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    let token = sessionStorage.getItem("ajsss_token") || "";
+    let role = sessionStorage.getItem("ajsss_role") || "";
+    let memberNo = sessionStorage.getItem("ajsss_memberNo") || "";
+    let adminState = null;
+
+    function fmt(n) { return "৳" + Math.round(Number(n)||0).toLocaleString("en-IN"); }
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("en-US", { hour12: true });
+      document.getElementById("liveDate").textContent = "তারিখ: " + now.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+    }
+    setInterval(updateClock, 1000); updateClock();
+    function togglePinEye() { const i = document.getElementById("loginPin"); i.type = i.type === "password" ? "text" : "password"; }
+
+    function buildYearOptions() {
+      const sel = document.getElementById("yearSelect");
+      const nowY = new Date().getFullYear();
+      sel.innerHTML = "";
+      for (let y = 2026; y <= Math.max(2026, nowY + 5); y++) {
+        const o = document.createElement("option"); o.value = String(y); o.textContent = String(y);
+        if (y === nowY) o.selected = true;
+        sel.appendChild(o);
+      }
+    }
+
+    function normalizeState(raw) {
+      const base = raw && typeof raw === "object" ? raw : {};
+      const members = Array.isArray(base.members) && base.members.length ? base.members : DEFAULT_MEMBERS.slice();
+      const records = base.records && typeof base.records === "object" ? base.records : {};
+      members.forEach(m => {
+        if (!records[m.no]) records[m.no] = { prevYear: 0, months: Array.from({length:12}, () => ({status:"Due"})) };
+      });
+      const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
+      return {
+        members, records,
+        shareRate: Number(base.shareRate) || 2000,
+        paymentRequests: Array.isArray(base.paymentRequests) ? base.paymentRequests : [],
+        notices: Array.isArray(base.notices) ? base.notices : (savedMeta?.notices || [
+          { text: "কার্যনির্বাহী কমিটির মাসিক সভা ও বার্ষিক হিসাব পর্যালোচনা।", date: "24-12-2026" },
+          { text: "সকল সদস্যের মাসিক সঞ্চয় ও পেমেন্ট রিকোয়েস্ট সময়মতো জমা দিন।", date: "20-12-2026" }
+        ]),
+        rules: Array.isArray(base.rules) ? base.rules : (savedMeta?.rules || [
+          "প্রতি মাসে নির্ধারিত শেয়ার অনুযায়ী সঞ্চয় জমা দিতে হবে।",
+          "bKash / Nagad / Bank পেমেন্টের TrxID ও রসিদ সংরক্ষণ করুন।",
+          "অ্যাডমিন অনুমোদনের পর পেমেন্ট চূড়ান্ত ও ডাউনলোডযোগ্য হবে।",
+          "বার্ষিক লভ্যাংশ সদস্যের মোট জমার অনুপাতে বণ্টিত হবে।"
+        ])
+      };
+    }
+
+    function renderPortalMeta(notices, rules) {
+      document.getElementById("portalNoticeList").innerHTML = (notices || []).map((n, i) =>
+        `<div class="notice-item"><b style="color:${i===0?'var(--red)':'var(--accent)'};">●</b> ${n.text}<div class="notice-meta">📅 ${n.date || ''}</div></div>`
+      ).join("");
+      document.getElementById("portalRulesList").innerHTML = (rules || []).map(r => `<li>${r}</li>`).join("");
+    }
+
+    async function doLogin() {
+      const mNo = document.getElementById("loginMemberNo").value.trim();
+      const pin = document.getElementById("loginPin").value.trim();
+      const msg = document.getElementById("loginMsg");
+      if (!mNo || !pin) { msg.textContent = "সদস্য নং ও PIN দিন।"; return; }
+      msg.textContent = "যাচাই হচ্ছে...";
+      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "login", memberNo: mNo, pin }) });
+      const j = await res.json();
+      if (j.status === "success") {
+        token = j.token; role = j.role; memberNo = j.memberNo;
+        sessionStorage.setItem("ajsss_token", token); sessionStorage.setItem("ajsss_role", role); sessionStorage.setItem("ajsss_memberNo", memberNo);
+        bootApp();
+      } else { msg.textContent = "ভুল সদস্য নং বা PIN।"; }
+    }
+
+    function doLogout() { sessionStorage.clear(); token = ""; role = ""; memberNo = ""; document.getElementById("appWrap").style.display = "none"; document.getElementById("loginScreen").style.display = "block"; }
+
+    function bootApp() {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("appWrap").style.display = "block";
+      document.getElementById("payDate").value = new Date().toISOString().slice(0,10);
+      if (role === "admin") {
+        document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল";
+        document.getElementById("adminButtons").style.display = "flex";
+        document.getElementById("adminView").style.display = "block";
+        document.getElementById("memberView").style.display = "none";
+        adminLoad();
+      } else {
+        document.getElementById("whoLabel").textContent = "সদস্য নং: " + memberNo;
+        document.getElementById("adminButtons").style.display = "none";
+        document.getElementById("memberView").style.display = "block";
+        document.getElementById("adminView").style.display = "none";
+        loadMemberRecord();
+      }
+    }
+
+    function onYearChange() { if (role === "admin") adminLoad(); else loadMemberRecord(); }
+
+    async function loadMemberRecord() {
+      const year = document.getElementById("yearSelect").value;
+      const res = await fetch(`${API_URL}?action=myRecord&year=${encodeURIComponent(year)}&token=${encodeURIComponent(token)}`);
+      const j = await res.json();
+      const m = j.member || { no: memberNo, name: "সদস্য", shares: 1 };
+      document.getElementById("memberBannerTitle").textContent = `সদস্য হিসাব বিবরণী — ${m.name} (নং: ${m.no || memberNo})`;
+      document.getElementById("memberBannerSub").textContent = `বছর: ${year} • ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬`;
+      document.getElementById("memberKpis").innerHTML = `
+        <div class="kpi"><div class="lbl">নাম</div><div class="val">${m.name}</div></div>
+        <div class="kpi"><div class="lbl">শেয়ার</div><div class="val">${m.shares}</div></div>
+        <div class="kpi"><div class="lbl">সর্বমোট</div><div class="val">${fmt(j.grandTotal)}</div></div>
+      `;
+      const reqs = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").filter(r => String(r.memberNo) === String(m.no || memberNo));
+      document.getElementById("memberPayReqBody").innerHTML = reqs.length ? reqs.map(r => {
+        const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending");
+        const btn = r.status === "Approved" ? `<button class="btn-teal" onclick="downloadReceipt('${r.id}')">রসিদ ডাউনলোড</button>` : "-";
+        return `<tr><td>${MONTHS[r.monthIdx]}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.dueAmount||0)}</td><td class="num">${fmt(r.txFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td><span class="${badge}">${r.status}</span></td><td>${btn}</td></tr>`;
+      }).join("") : `<tr><td colspan="8">কোনো রিকোয়েস্ট নেই।</td></tr>`;
+    }
+
+    function submitPaymentRequest() {
+      const year = document.getElementById("yearSelect").value;
+      const monthIdx = Number(document.getElementById("payMonth").value);
+      const amount = Number(document.getElementById("payAmount").value) || 0;
+      const dueAmount = Number(document.getElementById("payDue").value) || 0;
+      const txFee = Number(document.getElementById("payFee").value) || 0;
+      const method = document.getElementById("payMethod").value;
+      const trxId = document.getElementById("payTrx").value.trim();
+      const date = document.getElementById("payDate").value || new Date().toISOString().slice(0,10);
+      if (amount <= 0 || !trxId) return;
+      const key = `ajsss_payreqs_${year}`;
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      list.unshift({ id: "REQ-" + Date.now(), year, memberNo: String(memberNo), memberName: "Member " + memberNo, monthIdx, amount, dueAmount, txFee, method, trxId, date, status: "Pending" });
+      localStorage.setItem(key, JSON.stringify(list));
+      loadMemberRecord();
+    }
+
+    function downloadReceipt(reqId) {
+      const year = document.getElementById("yearSelect").value;
+      const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
+      if (!r || r.status !== "Approved") return;
+      const dueAmt = Number(r.dueAmount) || 0;
+      const fee = Number(r.txFee) || 0;
+      const total = Number(r.amount) + dueAmt + fee;
+      const w = window.open("", "_blank"); if (!w) return;
+      w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Receipt</title>
+        <style>body{font-family:Arial,sans-serif;padding:20px;background:#f1f5f9}.rcpt{max-width:680px;margin:auto;background:#fff;border:4px solid #1d4ed8;outline:3px solid #dc2626;border-radius:10px;padding:22px;position:relative}.hdr{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1d4ed8;padding-bottom:12px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #16a34a;object-fit:cover}.stamp{position:absolute;right:24px;top:110px;border:3px solid #16a34a;color:#16a34a;font-weight:900;padding:6px 14px;transform:rotate(-12deg);font-size:20px;border-radius:6px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}td{padding:8px;border-bottom:1px solid #e2e8f0}</style></head><body>
+        <div class="rcpt"><div class="stamp">PAID</div>
+          <div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:12px;color:#0f6e56;font-weight:700;">ভোজেশ্বর, নড়িয়া, শরীয়তপুর • ফোন: ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div><div style="font-size:11.5px;color:#dc2626;font-weight:700;">MEMBER PAYMENT RECEIPT • ${r.id}</div></div></div>
+          <table>
+            <tr><td><b>Member No:</b></td><td>${r.memberNo}</td></tr>
+            <tr><td><b>Member Name:</b></td><td>${r.memberName}</td></tr>
+            <tr><td><b>Month / Year:</b></td><td>${MONTHS[r.monthIdx]} ${r.year}</td></tr>
+            <tr><td><b>Payment Method:</b></td><td>${r.method}</td></tr>
+            <tr><td><b>Transaction ID:</b></td><td>${r.trxId}</td></tr>
+            <tr><td><b>Amount:</b></td><td>৳${Number(r.amount).toLocaleString("en-IN")}</td></tr>
+            <tr><td><b>Due Amount:</b></td><td>৳${dueAmt.toLocaleString("en-IN")}</td></tr>
+            <tr><td><b>Transaction Fee:</b></td><td>৳${fee.toLocaleString("en-IN")}</td></tr>
+            <tr><td><b>Total Amount:</b></td><td><b>৳${total.toLocaleString("en-IN")}</b></td></tr>
+          </table><script>window.onload=()=>window.print();<\/script>
+        </div></body></html>`);
+      w.document.close();
+    }
+
+    async function adminLoad() {
+      const year = document.getElementById("yearSelect").value;
+      const res = await fetch(`${API_URL}?action=load&year=${encodeURIComponent(year)}&token=${encodeURIComponent(token)}`);
+      const j = await res.json();
+      adminState = normalizeState(j.status === "success" ? j.data : {});
+      const localReqs = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]");
+      if (localReqs.length) adminState.paymentRequests = localReqs;
+      renderPortalMeta(adminState.notices, adminState.rules);
+      renderAdminAll();
+    }
+
+    async function adminSave() {
+      const year = document.getElementById("yearSelect").value;
+      await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "save", token, year, data: adminState }) });
+      document.getElementById("syncPill").textContent = "সেভ হয়েছে";
+    }
+
+    function switchAdminTab(t) {
+      ["savings","approvals","notices"].forEach(x => {
+        document.getElementById("tab-"+x).classList.toggle("active", x===t);
+        document.getElementById("admin-"+x).style.display = x===t ? "block" : "none";
+      });
+      renderAdminAll();
+    }
+
+    function renderAdminAll() {
+      if (!adminState) return;
+      const rate = adminState.shareRate || 2000;
+      let totalCur = 0;
+      document.getElementById("adminSavingsBody").innerHTML = adminState.members.map(m => {
+        const rec = adminState.records[m.no];
+        let cur = 0;
+        const cells = rec.months.map((md, i) => {
+          const isPaid = md.status === "Paid";
+          const amt = isPaid ? m.shares * rate : 0;
+          cur += amt;
+          return `<td><span class="m-amt ${isPaid?'m-paid':'m-due'}" onclick="toggleCell(${m.no},${i})">${fmt(amt)}</span></td>`;
+        }).join("");
+        totalCur += cur;
+        return `<tr><td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td class="num">${fmt(rec.prevYear||0)}</td>${cells}<td class="num"><b>${fmt(cur)}</b></td><td class="num"><b>${fmt((rec.prevYear||0)+cur)}</b></td></tr>`;
+      }).join("");
+      document.getElementById("adminKpis").innerHTML = `<div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div><div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div>`;
+
+      const reqs = adminState.paymentRequests || [];
+      document.getElementById("adminApprovalBody").innerHTML = reqs.length ? reqs.map(r => {
+        const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending");
+        return `<tr><td><b>${r.memberNo}</b></td><td>${r.memberName}</td><td>${MONTHS[r.monthIdx]}</td><td class="num">${fmt(r.amount)}</td><td>${r.method}</td><td>${r.trxId}</td><td><span class="${badge}">${r.status}</span></td><td><button class="btn-teal" onclick="decideReq('${r.id}','Approved')">Approve</button> <button class="btn-danger" onclick="decideReq('${r.id}','Rejected')">Reject</button></td></tr>`;
+      }).join("") : `<tr><td colspan="8">কোনো রিকোয়েস্ট নেই।</td></tr>`;
+
+      document.getElementById("adminNoticeList").innerHTML = (adminState.notices || []).map((n, i) => `<div style="margin-bottom:6px;">${n.text} (${n.date}) <button class="btn-danger" onclick="delNotice(${i})">মুছুন</button></div>`).join("");
+      document.getElementById("adminRulesTextarea").value = (adminState.rules || []).join("\n");
+    }
+
+    function toggleCell(no, idx) {
+      const md = adminState.records[no].months[idx];
+      md.status = md.status === "Paid" ? "Due" : "Paid";
+      renderAdminAll();
+    }
+
+    function decideReq(id, decision) {
+      const year = document.getElementById("yearSelect").value;
+      const list = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]");
+      const r = list.find(x => x.id === id);
+      if (!r) return;
+      r.status = decision;
+      if (decision === "Approved" && adminState.records[r.memberNo]) adminState.records[r.memberNo].months[r.monthIdx].status = "Paid";
+      localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
+      adminState.paymentRequests = list;
+      renderAdminAll();
+    }
+
+    function addNotice() {
+      const t = document.getElementById("newNoticeText").value.trim();
+      if (!t) return;
+      adminState.notices.unshift({ text: t, date: new Date().toLocaleDateString("en-GB").replace(/\//g, "-") });
+      document.getElementById("newNoticeText").value = "";
+      renderAdminAll();
+    }
+    function delNotice(i) { adminState.notices.splice(i, 1); renderAdminAll(); }
+    function saveNoticesAndRules() {
+      adminState.rules = document.getElementById("adminRulesTextarea").value.split("\n").map(s => s.trim()).filter(Boolean);
+      localStorage.setItem("ajsss_meta", JSON.stringify({ notices: adminState.notices, rules: adminState.rules }));
+      renderPortalMeta(adminState.notices, adminState.rules);
+      adminSave();
+    }
+
+    buildYearOptions();
+    const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
+    if (savedMeta) renderPortalMeta(savedMeta.notices, savedMeta.rules);
+    if (token) bootApp();
+  </script>
+</body>
+</html>
