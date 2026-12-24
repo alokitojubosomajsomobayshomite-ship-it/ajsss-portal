@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আলোকিত যুব সমাজ সমবায় সমিতি — পোর্টাল</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root {
+      --primary: #073b3a; --secondary: #0f6e56; --gold: #d4af37; --gold-soft: #fef3c7; --gold-fg: #78350f;
+      --accent: #e2f8f0; --sub: #eef7f3; --bg: #f3f6f8; --card: #ffffff;
+      --paid-bg: #dcfce7; --paid-fg: #14532d; --due-bg: #fee2e2; --due-fg: #7f1d1d;
+      --border: #cbd5e1; --text: #0f172a; --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    header {
+      background: linear-gradient(125deg, #05292b 0%, var(--primary) 48%, var(--secondary) 100%);
+      color: #fff; padding: 16px 20px; border-bottom: 3px solid var(--gold);
+      box-shadow: 0 6px 22px rgba(7, 59, 58, 0.18);
+    }
+    .header-inner {
+      max-width: 1440px; margin: 0 auto; display: flex; align-items: center;
+      justify-content: center; gap: 16px; flex-wrap: wrap; text-align: left;
+    }
+    .brand-logo {
+      width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--gold); background: #fff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 24px; letter-spacing: 0.2px; }
+    header p { margin: 4px 0 0; color: var(--accent); font-size: 13px; }
+    .tagline-chip {
+      display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px;
+      background: rgba(212, 175, 55, 0.18); border: 1px solid rgba(212, 175, 55, 0.55);
+      color: #fde68a; font-size: 11.5px; font-weight: 700;
+    }
+
+    .login-box {
+      max-width: 430px; margin: 38px auto; background: var(--card); padding: 26px;
+      border-radius: 16px; border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .login-brand img { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; object-fit: cover; }
+    .login-box h3 { margin: 0; font-size: 18px; color: var(--primary); }
+    .login-box label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .login-box input {
+      width: 100%; padding: 10px 12px; margin: 6px 0 14px;
+      border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+    }
+
+    .wrap { max-width: 1440px; margin: 16px auto; padding: 0 12px 44px; display: none; }
+    .top-bar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: space-between; align-items: center; margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="number"], input[type="text"], input[type="password"] {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 13px; background: #fff;
+    }
+    button {
+      border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px;
+      font-weight: 700; cursor: pointer; transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.94; transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-teal { background: var(--secondary); color: #fff; }
+    .btn-gold { background: var(--gold-soft); color: var(--gold-fg); border: 1px solid #eab308; }
+    .btn-danger { background: var(--due-bg); color: var(--due-fg); border: 1px solid #fca5a5; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--secondary);
+      border-radius: 12px; padding: 12px 14px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+    }
+    .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--primary); }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+    }
+    .sheet-banner {
+      background: linear-gradient(125deg, var(--primary), var(--secondary));
+      color: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 14px; border-left: 5px solid var(--gold);
+    }
+    .sheet-banner img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; object-fit: cover; }
+    .sheet-banner h2 { margin: 0; font-size: 17px; }
+    .sheet-banner .sub { margin-top: 3px; font-size: 12px; color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 760px; }
+    table.savings-table { min-width: 1320px; }
+    th {
+      background: var(--primary); color: #fff; padding: 9px 6px; text-align: center;
+      white-space: nowrap; border-right: 1px solid rgba(255, 255, 255, 0.14);
+      position: sticky; top: 0; z-index: 1;
+    }
+    td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #eef2f6; padding: 6px; text-align: center; white-space: nowrap; }
+    td.name-col { text-align: left; font-weight: 600; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.prev-input-cell input { width: 88px; text-align: right; padding: 4px 6px; font-size: 12px; }
+    .m-amt { cursor: pointer; font-weight: 700; border-radius: 6px; padding: 3px 6px; display: inline-block; min-width: 56px; text-align: right; }
+    .m-paid { background: var(--paid-bg); color: var(--paid-fg); }
+    .m-due { background: #f8fafc; color: #94a3b8; border: 1px dashed #cbd5e1; }
+    .total-row td { background: var(--sub); font-weight: 800; color: var(--primary); border-top: 2px solid var(--primary); }
+    .badge-paid { background: var(--paid-bg); color: var(--paid-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-due { background: var(--due-bg); color: var(--due-fg); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { background: #fff; border: 1px solid var(--border); color: #334155; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .msg { color: #991b1b; font-size: 13px; min-height: 18px; }
+    .add-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; background: var(--sub); padding: 10px; border-radius: 10px; margin-bottom: 12px; }
+    .status-pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e2e8f0; }
+    .hint { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .ie-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 12px; }
+    .ie-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc; }
+    .ie-card h4 { margin: 0 0 8px; color: var(--primary); }
+    .ie-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 10px; margin-bottom: 6px; font-size: 13px; }
+    .ie-summary-bar { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 14px; }
+    .del-btn { background: var(--due-bg); color: var(--due-fg); padding: 4px 8px; border-radius: 6px; font-size: 11px; }
+
+    @media print {
+      body { background: #fff; }
+      header, .top-bar, .tabs, .add-box, .hint, .controls, .del-btn { display: none !important; }
+      .wrap { display: block !important; max-width: 100%; padding: 0; margin: 0; }
+      .panel { border: none; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <img class="brand-logo" src="logo.png" alt="আলোকিত যুব সমাজ সমবায় সমিতি লোগো" />
+      <div>
+        <h1>আলোকিত যুব সমাজ সমবায় সমিতি</h1>
+        <p>সুরক্ষিত মেম্বার ও অ্যাডমিন পোর্টাল (Member No + PIN)</p>
+        <span class="tagline-chip">— একতার শক্তি, উন্নয়নের পথে —</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="login-box" id="loginBox">
+    <div class="login-brand">
+      <img src="logo.png" alt="লোগো" />
+      <div>
+        <h3>লগইন করুন</h3>
+        <div style="font-size:12px;color:#64748b;">সদস্য ও অ্যাডমিন অ্যাকাউন্ট</div>
+      </div>
+    </div>
+    <label>সদস্য নং (অথবা <code>admin</code>)</label>
+    <input id="loginMemberNo" type="text" placeholder="যেমন: 101" />
+    <label>PIN</label>
+    <input id="loginPin" type="password" placeholder="আপনার PIN" />
+    <button class="btn-primary" style="width:100%;padding:11px;font-size:14px;" onclick="doLogin()">লগইন</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div class="wrap" id="appWrap">
+    <div class="top-bar">
+      <div class="controls">
+        <b id="whoLabel"></b>
+        <span class="status-pill" id="syncPill">প্রস্তুত</span>
+        <label>বছর:
+          <select id="yearSelect" onchange="onYearChange()"></select>
+        </label>
+      </div>
+      <div class="controls" id="memberButtons" style="display:none;">
+        <button class="btn-teal" onclick="downloadMemberStatementCSV()">স্টেটমেন্ট CSV</button>
+        <button class="btn-gold" onclick="downloadMemberStatementPDF()">স্টেটমেন্ট প্রিন্ট / PDF</button>
+      </div>
+      <div class="controls" id="adminButtons" style="display:none;">
+        <button class="btn-primary" onclick="adminLoad()">ক্লাউড থেকে লোড</button>
+        <button class="btn-gold" onclick="adminSave()">ক্লাউডে সেভ</button>
+        <button class="btn-teal" onclick="downloadAllDetailsCSV()">সব ডাটা CSV</button>
+        <button class="btn-teal" onclick="downloadAllDetailsExcel()">সব ডাটা Excel (.xls)</button>
+        <button class="btn-gold" onclick="downloadFullReportPrint()">সম্পূর্ণ রিপোর্ট PDF</button>
+      </div>
+      <button class="btn-danger" onclick="doLogout()">লগআউট</button>
+    </div>
+
+    <div id="memberView" style="display:none;">
+      <div class="sheet-banner">
+        <img src="logo.png" alt="লোগো" />
+        <div>
+          <h2 id="memberBannerTitle">সদস্য হিসাব বিবরণী (Statement)</h2>
+          <div class="sub" id="memberBannerSub">আলোকিত যুব সমাজ সমবায় সমিতি • একতার শক্তি, উন্নয়নের পথে</div>
+        </div>
+      </div>
+      <div class="kpi-grid" id="memberKpis"></div>
+      <div class="panel">
+        <h3>আমার মাসিক হিসাব</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>মাস</th><th>অবস্থা</th><th>তারিখ</th><th>মাধ্যম</th><th>পরিমাণ</th><th>মন্তব্য</th></tr></thead>
+            <tbody id="memberMonthBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminView" style="display:none;">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-savings" onclick="switchAdminTab('savings')">বার্ষিক সঞ্চয় (১২ মাস)</button>
+        <button class="tab-btn" id="tab-monthly" onclick="switchAdminTab('monthly')">মাসিক রেজিস্টার</button>
+        <button class="tab-btn" id="tab-yearly" onclick="switchAdminTab('yearly')">লভ্যাংশ ও সারসংক্ষেপ</button>
+        <button class="tab-btn" id="tab-ie" onclick="switchAdminTab('ie')">আয় / ব্যয়</button>
+      </div>
+      <div class="kpi-grid" id="adminKpis"></div>
+
+      <div class="panel" id="admin-savings">
+        <div class="sheet-banner">
+          <img src="logo.png" alt="লোগো" />
+          <div>
+            <h2>আলোকিত যুব সমাজ সমবায় সমিতি — বার্ষিক ও বিগত বছরের সঞ্চয় হিসাব</h2>
+            <div class="sub" id="savingsSubtitle">বছর: 2026 | বিগত বছরের হিসাব • চলতি বছরের ১২ মাস • আনুপাতিক লভ্যাংশ বণ্টন</div>
+          </div>
+        </div>
+        <div class="controls" style="margin-bottom:8px;">
+          <input id="savingsSearch" type="text" placeholder="নাম বা নং খুঁজুন..." oninput="renderAdminSavings()" />
+          <label>প্রতি শেয়ার (৳): <input id="savingsRate" type="number" value="2000" onchange="syncRateFromSavings()" /></label>
+        </div>
+        <div class="hint">যেকোনো মাসের টাকার সেলে ক্লিক করলে <b>Paid ↔ Due</b> টগল হবে। বিগত বছরের জমা এডিট করে শেষে <b>ক্লাউডে সেভ</b> চাপুন।</div>
+        <div class="table-wrap">
+          <table class="savings-table">
+            <thead>
+              <tr>
+                <th>নং</th><th>নাম</th><th>বিগত বছরের জমা (৳)</th>
+                <th>জানুয়ারি</th><th>ফেব্রুয়ারি</th><th>মার্চ</th><th>এপ্রিল</th><th>মে</th><th>জুন</th>
+                <th>জুলাই</th><th>আগস্ট</th><th>সেপ্টেম্বর</th><th>অক্টোবর</th><th>নভেম্বর</th><th>ডিসেম্বর</th>
+                <th>চলতি বছরের জমা</th><th>সর্বমোট (বিগত+চলতি)</th>
+              </tr>
+            </thead>
+            <tbody id="adminSavingsBody"></tbody>
+            <tfoot id="adminSavingsFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="admin-monthly" style="display:none;">
+        <div class="add-box">
+          <input id="newMemNo" type="number" placeholder="নতুন সদস্য নং (যেমন: 156)" />
+          <input id="newMemName" type="text" placeholder="নতুন সদস্যের নাম" />
+          <input id="newMemShares" type="number" value="1" min="1" placeholder="শেয়ার সংখ্যা" />
+          <input id="newMemPin" type="text" placeholder="প্রাথমিক PIN (যেমন: 1156)" />
+          <button class="btn-primary" onclick="addMemberWithPin()">+ নতুন সদস্য ও PIN তৈরি</button>
+        </div>
+        <div class="msg" id="addMemberMsg" style="margin-bottom:8px;color:#0a4d3c;"></div>
+
+        <div class="controls" style="margin-bottom:10px;">
+          <label>মাস:
+            <select id="monthSelect" onchange="renderAdminMonthly()">
+              <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option>
+              <option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option>
+              <option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
+            </select>
+          </label>
+          <label>প্রতি শেয়ার (৳): <input id="shareRate" type="number" value="2000" onchange="syncRateFromMonthly()" /></label>
+          <input id="searchInput" type="text" placeholder="নাম বা নং..." oninput="renderAdminMonthly()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ক্রমিক</th><th>নং</th><th>নাম</th><th>শেয়ার</th><th>নির্ধারিত</th><th>তারিখ</th><th>মাধ্যম</th><th>অবস্থা</th><th>মন্তব্য</th></tr></thead>
+            <tbody id="adminMonthlyBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="admin-yearly" style="display:none;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত</th><th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead>
+            <tbody id="adminYearlyBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="admin-ie" style="display:none;">
+        <div class="controls" style="margin-bottom:10px;">
+          <label>মাস:
+            <select id="ieMonthSelect" onchange="renderAdminIE()">
+              <option value="0">Jan (জানুয়ারি)</option><option value="1">Feb (ফেব্রুয়ারি)</option><option value="2">Mar (মার্চ)</option>
+              <option value="3">Apr (এপ্রিল)</option><option value="4">May (মে)</option><option value="5">Jun (জুন)</option>
+              <option value="6">Jul (জুলাই)</option><option value="7">Aug (আগস্ট)</option><option value="8">Sep (সেপ্টেম্বর)</option>
+              <option value="9">Oct (অক্টোবর)</option><option value="10">Nov (নভেম্বর)</option><option value="11">Dec (ডিসেম্বর)</option>
+            </select>
+          </label>
+          <input id="incTitle" type="text" placeholder="আয়ের খাত" />
+          <input id="incAmount" type="number" placeholder="আয় (৳)" />
+          <button class="btn-primary" onclick="addIncome()">+ আয়</button>
+          <input id="expTitle" type="text" placeholder="ব্যয়ের খাত" />
+          <input id="expAmount" type="number" placeholder="ব্যয় (৳)" />
+          <button class="btn-danger" onclick="addExpense()">+ ব্যয়</button>
+        </div>
+
+        <div class="ie-summary-bar" id="ieSummary"></div>
+
+        <div class="ie-grid">
+          <div class="ie-card">
+            <h4>নির্বাচিত মাসের আয়</h4>
+            <div id="incList"></div>
+          </div>
+          <div class="ie-card">
+            <h4>নির্বাচিত মাসের ব্যয়</h4>
+            <div id="expList"></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:14px;padding:10px;">
+          <h4 style="margin:0 0 8px;color:var(--primary);">মাসিক আয় / ব্যয় হিসাব (Jan–Dec)</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>মাস</th><th>সদস্য সংগ্রহ</th><th>অতিরিক্ত আয়</th><th>মোট আয়</th><th>মোট ব্যয়</th><th>নিট স্থিতি</th>
+                </tr>
+              </thead>
+              <tbody id="ieMonthlyBody"></tbody>
+              <tfoot id="ieMonthlyFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGO_SRC = "logo.png";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxqSDuE7HLIAchPLPvDgRcD5tNlM1pXHCP-EMFRBrBZTDfT2AYLjMzl4yb_ieAgR5ZqVg/exec";
+    const DEFAULT_MEMBERS = [{"no": 101, "name": "মোঃ সোহেল", "shares": 4, "status": "Due"}, {"no": 102, "name": "মোঃ মোক্তার হোসেন", "shares": 3, "status": "Due"}, {"no": 103, "name": "মোঃ নুর রহমান", "shares": 1, "status": "Due"}, {"no": 104, "name": "মোঃ ফারুক হোসাইন", "shares": 1, "status": "Due"}, {"no": 105, "name": "কাউছার মাদবর", "shares": 5, "status": "Due"}, {"no": 106, "name": "সাজ্জাদ মাদবর", "shares": 2, "status": "Due"}, {"no": 107, "name": "মনির শেখ", "shares": 2, "status": "Due"}, {"no": 108, "name": "জাহাঙ্গীর ভূঁইয়া", "shares": 1, "status": "Due"}, {"no": 109, "name": "মোঃ নিজাম উদ্দিন", "shares": 2, "status": "Due"}, {"no": 110, "name": "সুরমা আক্তার", "shares": 1, "status": "Due"}, {"no": 111, "name": "মনির হাওলাদার", "shares": 1, "status": "Due"}, {"no": 112, "name": "উম্মে হাবিবা", "shares": 1, "status": "Due"}, {"no": 113, "name": "আকাশ কোতোয়াল", "shares": 2, "status": "Due"}, {"no": 114, "name": "সোহেল ছৈয়াল", "shares": 1, "status": "Due"}, {"no": 115, "name": "মাকসুদুল হাসান হৃদয়", "shares": 2, "status": "Due"}, {"no": 116, "name": "মাহবুব হাওলাদার", "shares": 2, "status": "Due"}, {"no": 117, "name": "আব্দুল্লাহ আল মামুন", "shares": 1, "status": "Due"}, {"no": 118, "name": "রেজা উলকারিম", "shares": 1, "status": "Due"}, {"no": 119, "name": "সালমান খান", "shares": 1, "status": "Due"}, {"no": 120, "name": "রাসেল মাদবর", "shares": 1, "status": "Due"}, {"no": 121, "name": "আশিক খান", "shares": 2, "status": "Due"}, {"no": 122, "name": "ইউসুফ সরদার", "shares": 1, "status": "Due"}, {"no": 123, "name": "মোঃ শরীফ", "shares": 1, "status": "Due"}, {"no": 124, "name": "জোবায়ের", "shares": 1, "status": "Due"}, {"no": 125, "name": "গোলাম আহাদ", "shares": 1, "status": "Due"}, {"no": 126, "name": "রুম্মান হাওলাদার", "shares": 1, "status": "Due"}, {"no": 127, "name": "দিদার বেপারী", "shares": 1, "status": "Due"}, {"no": 128, "name": "সিয়াম খান", "shares": 1, "status": "Due"}, {"no": 129, "name": "সাইফুল ইসলাম", "shares": 1, "status": "Due"}, {"no": 130, "name": "আহাদ আকাশ", "shares": 1, "status": "Due"}, {"no": 131, "name": "মোঃ আনোয়ার", "shares": 1, "status": "Due"}, {"no": 132, "name": "মোঃ সজিব", "shares": 1, "status": "Due"}, {"no": 133, "name": "মামুন বেপারী", "shares": 1, "status": "Due"}, {"no": 134, "name": "মারুফ বেপারী", "shares": 1, "status": "Due"}, {"no": 135, "name": "মাসুদ বেপারী", "shares": 1, "status": "Due"}, {"no": 136, "name": "বোরহান হাওলাদার", "shares": 1, "status": "Due"}, {"no": 137, "name": "সুজন মৃধা", "shares": 1, "status": "Due"}, {"no": 138, "name": "ইব্রাহিম মোল্লা", "shares": 2, "status": "Due"}, {"no": 139, "name": "জহিরুল ভূঁইয়া", "shares": 1, "status": "Due"}, {"no": 140, "name": "রায়হান হাওলাদার", "shares": 1, "status": "Due"}, {"no": 141, "name": "মোঃ শাহাদাত হোসেন শুভ", "shares": 1, "status": "Due"}, {"no": 142, "name": "হাসান মাতাব্বর", "shares": 2, "status": "Due"}, {"no": 143, "name": "হেলাল কাজী", "shares": 1, "status": "Due"}, {"no": 144, "name": "আশরাফ আলী", "shares": 1, "status": "Due"}, {"no": 145, "name": "ইমন সরদার", "shares": 1, "status": "Due"}, {"no": 146, "name": "সালাম হাওলাদার", "shares": 1, "status": "Due"}, {"no": 147, "name": "দীন ইসলাম রাড়ী", "shares": 1, "status": "Due"}, {"no": 148, "name": "মোঃ আল-আমিন", "shares": 1, "status": "Due"}, {"no": 149, "name": "মোঃ নয়ন খান", "shares": 1, "status": "Due"}, {"no": 150, "name": "সিপন শেখ", "shares": 2, "status": "Due"}, {"no": 151, "name": "কামাল হোসেন মতিন", "shares": 1, "status": "Due"}, {"no": 152, "name": "লুৎফর", "shares": 1, "status": "Due"}, {"no": 153, "name": "মোঃ রবিন মিয়া", "shares": 1, "status": "Due"}, {"no": 154, "name": "মোঃ কাজল হাওলাদার", "shares": 1, "status": "Due"}, {"no": 155, "name": "নয়ন শেখ", "shares": 1, "status": "Due"}];
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const MONTHS_BN = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+    const PAY_METHODS = ["","bKash","Nagad","Rocket","Upay","Bank Transfer","Cash","Cheque"];
+
+    let token = sessionStorage.getItem("ajsss_token") || "";
+    let role = sessionStorage.getItem("ajsss_role") || "";
+    let memberNo = sessionStorage.getItem("ajsss_memberNo") || "";
+    let adminState = null;
+    let lastMemberStatement = null;
+
+    function fmt(n) { return "৳" + Math.round(Number(n)||0).toLocaleString("en-IN"); }
+    function setPill(txt) { document.getElementById("syncPill").textContent = txt; }
+
+    function csvEscape(v) {
+      const s = String(v ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildYearOptions(startYear = 2026, aheadYears = 10) {
+      const sel = document.getElementById("yearSelect");
+      const nowYear = new Date().getFullYear();
+      const maxYear = Math.max(startYear, nowYear + aheadYears);
+      const prevSelected = sessionStorage.getItem("ajsss_year") || String(nowYear);
+      sel.innerHTML = "";
+      for (let y = startYear; y <= maxYear; y++) {
+        const opt = document.createElement("option");
+        opt.value = String(y);
+        opt.textContent = String(y);
+        if (String(y) === prevSelected) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      if (!sel.value) sel.value = String(startYear);
+    }
+
+    function normalizeState(raw) {
+      const base = raw && typeof raw === "object" ? raw : {};
+      const membersList = Array.isArray(base.members) && base.members.length ? base.members : DEFAULT_MEMBERS.slice();
+      const records = base.records && typeof base.records === "object" ? base.records : {};
+      membersList.forEach(m => {
+        if (!records[m.no]) {
+          records[m.no] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+        } else if (!Array.isArray(records[m.no].months) || records[m.no].months.length !== 12) {
+          records[m.no].months = Array.from({length:12}, (_, i) => (records[m.no].months && records[m.no].months[i]) || ({date:"",method:"",status:"Due",remark:""}));
+        }
+      });
+
+      let incomesByMonth = Array.isArray(base.incomesByMonth) && base.incomesByMonth.length === 12
+        ? base.incomesByMonth.map(arr => Array.isArray(arr) ? arr.slice() : [])
+        : Array.from({length:12}, () => []);
+      let expensesByMonth = Array.isArray(base.expensesByMonth) && base.expensesByMonth.length === 12
+        ? base.expensesByMonth.map(arr => Array.isArray(arr) ? arr.slice() : [])
+        : Array.from({length:12}, () => []);
+
+      if (!base.incomesByMonth && Array.isArray(base.incomes) && base.incomes.length) {
+        incomesByMonth[0] = base.incomes.filter(x => !x.locked && (Number(x.amount) || 0) !== 0);
+      }
+      if (!base.expensesByMonth && Array.isArray(base.expenses) && base.expenses.length) {
+        expensesByMonth[0] = base.expenses.slice();
+      }
+
+      return {
+        members: membersList,
+        records,
+        incomesByMonth,
+        expensesByMonth,
+        shareRate: Number(base.shareRate) || 2000
+      };
+    }
+
+    function makeEmptyState() { return normalizeState({}); }
+
+    async function doLogin() {
+      const mNo = document.getElementById("loginMemberNo").value.trim();
+      const pin = document.getElementById("loginPin").value.trim();
+      const msg = document.getElementById("loginMsg");
+      if (!mNo || !pin) { msg.textContent = "সদস্য নং ও PIN দিন।"; return; }
+      msg.textContent = "যাচাই হচ্ছে...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "login", memberNo: mNo, pin })
+        });
+        const j = await res.json();
+        if (j.status === "success") {
+          token = j.token; role = j.role; memberNo = j.memberNo;
+          sessionStorage.setItem("ajsss_token", token);
+          sessionStorage.setItem("ajsss_role", role);
+          sessionStorage.setItem("ajsss_memberNo", memberNo);
+          msg.textContent = "";
+          bootApp();
+        } else {
+          msg.textContent = "ভুল সদস্য নং বা PIN।";
+        }
+      } catch (e) {
+        msg.textContent = "নেটওয়ার্ক ত্রুটি।";
+      }
+    }
+
+    function doLogout() {
+      sessionStorage.clear(); token = ""; role = ""; memberNo = "";
+      document.getElementById("appWrap").style.display = "none";
+      document.getElementById("loginBox").style.display = "block";
+    }
+
+    function bootApp() {
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("appWrap").style.display = "block";
+      if (role === "admin") {
+        document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল";
+        document.getElementById("adminButtons").style.display = "flex";
+        document.getElementById("memberButtons").style.display = "none";
+        document.getElementById("memberView").style.display = "none";
+        document.getElementById("adminView").style.display = "block";
+        adminLoad();
+      } else {
+        document.getElementById("whoLabel").textContent = "সদস্য নং: " + memberNo;
+        document.getElementById("adminButtons").style.display = "none";
+        document.getElementById("memberButtons").style.display = "flex";
+        document.getElementById("adminView").style.display = "none";
+        document.getElementById("memberView").style.display = "block";
+        loadMemberRecord();
+      }
+    }
+
+    function onYearChange() {
+      const y = document.getElementById("yearSelect").value;
+      sessionStorage.setItem("ajsss_year", y);
+      document.getElementById("savingsSubtitle").textContent =
+        `বছর: ${y} | বিগত বছরের হিসাব • চলতি বছরের ১২ মাস • আনুপাতিক লভ্যাংশ বণ্টন`;
+      if (role === "admin") adminLoad();
+      else loadMemberRecord();
+    }
+
+    function syncRateFromSavings() {
+      document.getElementById("shareRate").value = document.getElementById("savingsRate").value;
+      renderAdminAll();
+    }
+    function syncRateFromMonthly() {
+      document.getElementById("savingsRate").value = document.getElementById("shareRate").value;
+      renderAdminAll();
+    }
+
+    async function loadMemberRecord() {
+      const year = document.getElementById("yearSelect").value;
+      setPill("লোড হচ্ছে...");
+      const res = await fetch(`${API_URL}?action=myRecord&year=${encodeURIComponent(year)}&token=${encodeURIComponent(token)}`);
+      const j = await res.json();
+      if (j.status !== "success") { setPill("ডাটা নেই"); return; }
+      setPill("সিংকড");
+      const m = j.member || { no: memberNo, name: "সদস্য", shares: 1 };
+      const rec = j.record || { prevYear: 0, months: [] };
+      const rate = Number(j.shareRate) || 2000;
+      const months = rec.months || [];
+      const curTotal = months.reduce((s, x) => s + (x.status === "Paid" ? m.shares * rate : 0), 0);
+      const prevTotal = Number(rec.prevYear) || 0;
+
+      lastMemberStatement = { year, member: m, rec, rate, months, curTotal, prevTotal, dividend: Number(j.dividend) || 0, grandTotal: Number(j.grandTotal) || (prevTotal + curTotal) };
+
+      document.getElementById("memberBannerTitle").textContent = `সদস্য হিসাব বিবরণী — ${m.name} (নং: ${m.no || memberNo})`;
+      document.getElementById("memberBannerSub").textContent = `বছর: ${year} • আলোকিত যুব সমাজ সমবায় সমিতি • একতার শক্তি, উন্নয়নের পথে`;
+
+      document.getElementById("memberKpis").innerHTML = `
+        <div class="kpi"><div class="lbl">নাম</div><div class="val">${m.name}</div></div>
+        <div class="kpi"><div class="lbl">শেয়ার</div><div class="val">${m.shares}</div></div>
+        <div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(prevTotal)}</div></div>
+        <div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(curTotal)}</div></div>
+        <div class="kpi"><div class="lbl">লভ্যাংশ</div><div class="val">${fmt(j.dividend)}</div></div>
+        <div class="kpi"><div class="lbl">সর্বমোট</div><div class="val">${fmt(j.grandTotal)}</div></div>
+      `;
+
+      document.getElementById("memberMonthBody").innerHTML = MONTHS.map((name, i) => {
+        const md = months[i] || { status: "Due", date: "-", method: "-", remark: "" };
+        const amt = md.status === "Paid" ? m.shares * rate : 0;
+        return `<tr>
+          <td><b>${name} (${MONTHS_BN[i]})</b></td>
+          <td><span class="${md.status==='Paid'?'badge-paid':'badge-due'}">${md.status}</span></td>
+          <td>${md.date || "-"}</td>
+          <td>${md.method || "-"}</td>
+          <td class="num">${fmt(amt)}</td>
+          <td>${md.remark || "-"}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function downloadMemberStatementCSV() {
+      if (!lastMemberStatement) return;
+      const s = lastMemberStatement;
+      const lines = [
+        ["আলোকিত যুব সমাজ সমবায় সমিতি - সদস্য স্টেটমেন্ট"],
+        ["বছর", s.year, "সদস্য নং", s.member.no || memberNo, "নাম", s.member.name],
+        ["শেয়ার", s.member.shares, "বিগত জমা", s.prevTotal, "চলতি জমা", s.curTotal, "লভ্যাংশ", Math.round(s.dividend), "সর্বমোট", Math.round(s.grandTotal)],
+        [],
+        ["মাস", "বাংলা মাস", "অবস্থা", "তারিখ", "মাধ্যম", "পরিমাণ", "মন্তব্য"]
+      ];
+      MONTHS.forEach((mName, i) => {
+        const md = s.months[i] || { status: "Due", date: "", method: "", remark: "" };
+        const amt = md.status === "Paid" ? s.member.shares * s.rate : 0;
+        lines.push([mName, MONTHS_BN[i], md.status, md.date || "", md.method || "", amt, md.remark || ""]);
+      });
+      const csv = "\uFEFF" + lines.map(r => r.map(csvEscape).join(",")).join("\n");
+      triggerDownload(`AJSSS_Statement_${s.member.no || memberNo}_${s.year}.csv`, csv, "text/csv;charset=utf-8;");
+    }
+
+    function downloadMemberStatementPDF() {
+      if (!lastMemberStatement) { window.print(); return; }
+      const s = lastMemberStatement;
+      const rowsHtml = MONTHS.map((mName, i) => {
+        const md = s.months[i] || { status: "Due", date: "-", method: "-", remark: "" };
+        const amt = md.status === "Paid" ? s.member.shares * s.rate : 0;
+        return `<tr><td>${mName} (${MONTHS_BN[i]})</td><td>${md.status}</td><td>${md.date || "-"}</td><td>${md.method || "-"}</td><td style="text-align:right">${fmt(amt)}</td><td>${md.remark || "-"}</td></tr>`;
+      }).join("");
+      openPrintableWindow(`সদস্য স্টেটমেন্ট - ${s.member.name} (${s.year})`, `
+        <p><b>সদস্য নং:</b> ${s.member.no || memberNo} &nbsp;|&nbsp; <b>নাম:</b> ${s.member.name} &nbsp;|&nbsp; <b>শেয়ার:</b> ${s.member.shares} &nbsp;|&nbsp; <b>বছর:</b> ${s.year}</p>
+        <p><b>বিগত জমা:</b> ${fmt(s.prevTotal)} &nbsp;|&nbsp; <b>চলতি জমা:</b> ${fmt(s.curTotal)} &nbsp;|&nbsp; <b>লভ্যাংশ:</b> ${fmt(s.dividend)} &nbsp;|&nbsp; <b>সর্বমোট:</b> ${fmt(s.grandTotal)}</p>
+        <table><thead><tr><th>মাস</th><th>অবস্থা</th><th>তারিখ</th><th>মাধ্যম</th><th>পরিমাণ</th><th>মন্তব্য</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      `);
+    }
+
+    function openPrintableWindow(title, bodyHtml) {
+      const w = window.open("", "_blank");
+      if (!w) { window.print(); return; }
+      w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${title}</title>
+        <style>
+          body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 24px; color: #0f172a; }
+          .hdr { display:flex; align-items:center; gap:14px; border-bottom:3px solid #d4af37; padding-bottom:12px; margin-bottom:16px; }
+          .hdr img { width:64px; height:64px; border-radius:50%; border:2px solid #d4af37; object-fit:cover; }
+          table { width:100%; border-collapse:collapse; font-size:12px; }
+          th, td { border:1px solid #cbd5e1; padding:6px 8px; text-align:left; }
+          th { background:#073b3a; color:#fff; }
+        </style></head><body>
+        <div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>
+        ${bodyHtml}
+        <script>window.onload = function(){ window.print(); };<\/script>
+      </body></html>`);
+      w.document.close();
+    }
+
+    async function adminLoad() {
+      const year = document.getElementById("yearSelect").value;
+      document.getElementById("savingsSubtitle").textContent =
+        `বছর: ${year} | বিগত বছরের হিসাব • চলতি বছরের ১২ মাস • আনুপাতিক লভ্যাংশ বণ্টন`;
+      setPill("লোড হচ্ছে...");
+      const res = await fetch(`${API_URL}?action=load&year=${encodeURIComponent(year)}&token=${encodeURIComponent(token)}`);
+      const j = await res.json();
+      if (j.status === "success" && j.data && Array.isArray(j.data.members) && j.data.members.length > 0) {
+        adminState = normalizeState(j.data);
+        document.getElementById("shareRate").value = adminState.shareRate;
+        document.getElementById("savingsRate").value = adminState.shareRate;
+        setPill("সিংকড");
+      } else {
+        adminState = makeEmptyState();
+        setPill("নতুন শিট (সেভ করুন)");
+      }
+      renderAdminAll();
+    }
+
+    async function adminSave() {
+      const year = document.getElementById("yearSelect").value;
+      adminState.shareRate = Number(document.getElementById("shareRate").value) || 2000;
+      setPill("সেভ হচ্ছে...");
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "save", token, year, data: adminState })
+      });
+      const j = await res.json();
+      setPill(j.status === "success" ? "সেভ হয়েছে" : "ব্যর্থ");
+    }
+
+    function downloadAllDetailsCSV() {
+      if (!adminState) return;
+      const year = document.getElementById("yearSelect").value;
+      const { rows, ie } = computeAdminTotals();
+      const lines = [
+        ["নং", "নাম", "শেয়ার", "বিগত জমা", ...MONTHS_BN, "চলতি জমা", "লভ্যাংশ", "সর্বমোট"]
+      ];
+      rows.forEach(r => {
+        const mAmts = r.rec.months.map(md => md.status === "Paid" ? r.m.shares * adminState.shareRate : 0);
+        lines.push([r.m.no, r.m.name, r.m.shares, r.prev, ...mAmts, r.cur, Math.round(r.dividend), Math.round(r.grand)]);
+      });
+      lines.push([]);
+      lines.push(["মাসিক আয় / ব্যয় সারসংক্ষেপ"]);
+      lines.push(["মাস", "সদস্য সংগ্রহ", "অতিরিক্ত আয়", "মোট আয়", "মোট ব্যয়", "নিট স্থিতি"]);
+      ie.monthly.forEach(row => {
+        lines.push([MONTHS[row.monthIdx], row.memberCollection, row.extraIncome, row.totalIncome, row.expense, row.net]);
+      });
+      const csv = "\uFEFF" + lines.map(r => r.map(csvEscape).join(",")).join("\n");
+      triggerDownload(`AJSSS_Full_Details_${year}.csv`, csv, "text/csv;charset=utf-8;");
+    }
+
+    function downloadAllDetailsExcel() {
+      if (!adminState) return;
+      const year = document.getElementById("yearSelect").value;
+      const { rows, ie } = computeAdminTotals();
+      const memberRowsHtml = rows.map(r => {
+        const mAmts = r.rec.months.map(md => `<td>${md.status === "Paid" ? r.m.shares * adminState.shareRate : 0}</td>`).join("");
+        return `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td>${r.prev}</td>${mAmts}<td>${r.cur}</td><td>${Math.round(r.dividend)}</td><td>${Math.round(r.grand)}</td></tr>`;
+      }).join("");
+      const ieRowsHtml = ie.monthly.map(row =>
+        `<tr><td>${MONTHS[row.monthIdx]}</td><td>${row.memberCollection}</td><td>${row.extraIncome}</td><td>${row.totalIncome}</td><td>${row.expense}</td><td>${row.net}</td></tr>`
+      ).join("");
+      const xls = `<html><head><meta charset="UTF-8"></head><body>
+        <h3>আলোকিত যুব সমাজ সমবায় সমিতি — সম্পূর্ণ রিপোর্ট (${year})</h3>
+        <table border="1"><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত</th>${MONTHS_BN.map(m=>`<th>${m}</th>`).join("")}<th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${memberRowsHtml}</tbody></table>
+        <br/><h4>মাসিক আয় / ব্যয়</h4>
+        <table border="1"><thead><tr><th>মাস</th><th>সদস্য সংগ্রহ</th><th>অতিরিক্ত আয়</th><th>মোট আয়</th><th>মোট ব্যয়</th><th>নিট স্থিতি</th></tr></thead><tbody>${ieRowsHtml}</tbody></table>
+      </body></html>`;
+      triggerDownload(`AJSSS_Full_Details_${year}.xls`, xls, "application/vnd.ms-excel;charset=utf-8;");
+    }
+
+    function downloadFullReportPrint() {
+      if (!adminState) { window.print(); return; }
+      const year = document.getElementById("yearSelect").value;
+      const { rows, totalPrev, totalCur, ie } = computeAdminTotals();
+      const bodyRows = rows.map(r =>
+        `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td style="text-align:right">${fmt(r.prev)}</td><td style="text-align:right">${fmt(r.cur)}</td><td style="text-align:right">${fmt(r.dividend)}</td><td style="text-align:right"><b>${fmt(r.grand)}</b></td></tr>`
+      ).join("");
+      openPrintableWindow(`সম্পূর্ণ বার্ষিক রিপোর্ট (${year})`, `
+        <p><b>মোট সদস্য:</b> ${rows.length} &nbsp;|&nbsp; <b>বিগত জমা:</b> ${fmt(totalPrev)} &nbsp;|&nbsp; <b>চলতি জমা:</b> ${fmt(totalCur)} &nbsp;|&nbsp; <b>মোট ব্যয়:</b> ${fmt(ie.totalExpense)} &nbsp;|&nbsp; <b>নিট স্থিতি:</b> ${fmt(ie.net)}</p>
+        <table><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত</th><th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${bodyRows}</tbody></table>
+      `);
+    }
+
+    async function addMemberWithPin() {
+      const no = Number(document.getElementById("newMemNo").value);
+      const name = document.getElementById("newMemName").value.trim();
+      const shares = Number(document.getElementById("newMemShares").value) || 1;
+      const pin = document.getElementById("newMemPin").value.trim();
+      const msg = document.getElementById("addMemberMsg");
+      if (!no || !name || !pin) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য নং, নাম এবং প্রাথমিক PIN সবগুলো দিন।"; return; }
+      if (adminState.members.some(m => Number(m.no) === no)) { msg.style.color = "#991b1b"; msg.textContent = "এই সদস্য নং ইতিমধ্যে তালিকায় আছে।"; return; }
+      msg.style.color = "#92400e"; msg.textContent = "তৈরি হচ্ছে...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "addUser", token, memberNo: String(no), pin, name, role: "member" })
+        });
+        const j = await res.json();
+        if (j.status !== "success") { msg.style.color = "#991b1b"; msg.textContent = "লগইন তৈরি ব্যর্থ: " + (j.message || "Error"); return; }
+        adminState.members.push({ no, name, shares, status: "Due" });
+        adminState.records[no] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+        document.getElementById("newMemNo").value = ""; document.getElementById("newMemName").value = "";
+        document.getElementById("newMemShares").value = "1"; document.getElementById("newMemPin").value = "";
+        renderAdminAll(); await adminSave();
+        msg.style.color = "#166534"; msg.textContent = "সফল! সদস্য " + no + " (" + name + ") যুক্ত ও ক্লাউডে সেভ হয়েছে।";
+      } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "নেটওয়ার্ক ত্রুটি।"; }
+    }
+
+    function switchAdminTab(t) {
+      ["savings","monthly","yearly","ie"].forEach(x => {
+        document.getElementById("tab-"+x).classList.toggle("active", x===t);
+        document.getElementById("admin-"+x).style.display = x===t ? "block" : "none";
+      });
+      renderAdminAll();
+    }
+
+    function computeMonthlyIE() {
+      const rate = Number(document.getElementById("shareRate").value) || 2000;
+      const monthly = Array.from({length:12}, (_, i) => {
+        let memberCollection = 0;
+        adminState.members.forEach(m => {
+          const rec = adminState.records[m.no];
+          const md = rec && rec.months && rec.months[i];
+          if (md && md.status === "Paid") memberCollection += (Number(m.shares) || 0) * rate;
+        });
+        const extraIncome = (adminState.incomesByMonth[i] || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const expense = (adminState.expensesByMonth[i] || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const totalIncome = memberCollection + extraIncome;
+        return { monthIdx: i, memberCollection, extraIncome, totalIncome, expense, net: totalIncome - expense };
+      });
+      const totalMemberCollection = monthly.reduce((s, x) => s + x.memberCollection, 0);
+      const totalExtraIncome = monthly.reduce((s, x) => s + x.extraIncome, 0);
+      const totalIncome = monthly.reduce((s, x) => s + x.totalIncome, 0);
+      const totalExpense = monthly.reduce((s, x) => s + x.expense, 0);
+      return { monthly, totalMemberCollection, totalExtraIncome, totalIncome, totalExpense, net: totalIncome - totalExpense };
+    }
+
+    function computeAdminTotals() {
+      const rate = Number(document.getElementById("shareRate").value) || 2000;
+      const ie = computeMonthlyIE();
+      const divPool = ie.totalExtraIncome;
+      let totalPrev = 0, totalCur = 0;
+      const rows = adminState.members.map(m => {
+        if (!adminState.records[m.no]) adminState.records[m.no] = { prevYear:0, months:Array.from({length:12},()=>({date:"",method:"",status:"Due",remark:""})) };
+        const rec = adminState.records[m.no];
+        const prev = Number(rec.prevYear)||0;
+        const paidCount = rec.months.filter(md => md.status === "Paid").length;
+        const cur = paidCount * m.shares * rate;
+        totalPrev += prev; totalCur += cur;
+        return { m, rec, prev, cur, paidCount, base: prev+cur };
+      });
+      const totalBase = totalPrev + totalCur;
+      rows.forEach(r => { r.dividend = totalBase>0?(r.base/totalBase)*divPool:0; r.grand = r.base+r.dividend; });
+      return { rows, totalPrev, totalCur, divPool, ie };
+    }
+
+    function renderAdminAll() {
+      if (!adminState) return;
+      const { rows, totalPrev, totalCur, ie } = computeAdminTotals();
+      document.getElementById("adminKpis").innerHTML = `
+        <div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div>
+        <div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(totalPrev)}</div></div>
+        <div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div>
+        <div class="kpi"><div class="lbl">মোট ব্যয়</div><div class="val">${fmt(ie.totalExpense)}</div></div>
+        <div class="kpi"><div class="lbl">নিট স্থিতি</div><div class="val">${fmt(ie.net)}</div></div>
+      `;
+      renderAdminSavings();
+      renderAdminMonthly();
+      renderAdminIE();
+      document.getElementById("adminYearlyBody").innerHTML = rows.map(r => `
+        <tr><td>${r.m.no}</td><td class="name-col">${r.m.name}</td><td>${r.m.shares}</td>
+        <td class="num">${fmt(r.prev)}</td><td class="num">${fmt(r.cur)}</td><td class="num">${fmt(r.dividend)}</td><td class="num"><b>${fmt(r.grand)}</b></td></tr>
+      `).join("");
+    }
+
+    function toggleSavingsCell(mNo, mIdx) {
+      const rec = adminState.records[mNo];
+      if (!rec || !rec.months[mIdx]) return;
+      const cur = rec.months[mIdx].status;
+      rec.months[mIdx].status = cur === "Paid" ? "Due" : "Paid";
+      if (rec.months[mIdx].status === "Paid" && !rec.months[mIdx].date) {
+        rec.months[mIdx].date = new Date().toISOString().slice(0, 10);
+      }
+      setPill("অসংরক্ষিত পরিবর্তন");
+      renderAdminAll();
+    }
+
+    function updatePrevYear(mNo, val) {
+      if (!adminState.records[mNo]) return;
+      adminState.records[mNo].prevYear = Number(val) || 0;
+      setPill("অসংরক্ষিত পরিবর্তন");
+      renderAdminAll();
+    }
+
+    function renderAdminSavings() {
+      if (!adminState) return;
+      const rate = Number(document.getElementById("shareRate").value) || 2000;
+      const q = (document.getElementById("savingsSearch").value || "").trim().toLowerCase();
+      const body = document.getElementById("adminSavingsBody");
+      const foot = document.getElementById("adminSavingsFoot");
+      body.innerHTML = "";
+      let sumPrev = 0, sumCurAll = 0, sumGrandAll = 0;
+      const monthSums = Array(12).fill(0);
+
+      adminState.members.forEach(m => {
+        if (q && !m.name.toLowerCase().includes(q) && !String(m.no).includes(q)) return;
+        const rec = adminState.records[m.no] || { prevYear: 0, months: Array.from({length:12},()=>({status:"Due"})) };
+        const prev = Number(rec.prevYear) || 0;
+        const shareAmt = m.shares * rate;
+        let curTotal = 0;
+        const cells = rec.months.map((md, i) => {
+          const isPaid = md.status === "Paid";
+          const amt = isPaid ? shareAmt : 0;
+          if (isPaid) { curTotal += amt; monthSums[i] += amt; }
+          return `<td><span class="m-amt ${isPaid ? 'm-paid' : 'm-due'}" title="${MONTHS_BN[i]}: ${md.status}" onclick="toggleSavingsCell(${m.no}, ${i})">${fmt(amt)}</span></td>`;
+        }).join("");
+        const grandTotal = prev + curTotal;
+        sumPrev += prev; sumCurAll += curTotal; sumGrandAll += grandTotal;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><b>${m.no}</b></td><td class="name-col">${m.name}</td>
+          <td class="prev-input-cell"><input type="number" value="${prev}" onchange="updatePrevYear(${m.no}, this.value)" /></td>
+          ${cells}<td class="num"><b>${fmt(curTotal)}</b></td><td class="num"><b>${fmt(grandTotal)}</b></td>`;
+        body.appendChild(tr);
+      });
+      foot.innerHTML = `<tr class="total-row"><td colspan="2">মোট</td><td class="num">${fmt(sumPrev)}</td>${monthSums.map(s=>`<td class="num">${fmt(s)}</td>`).join("")}<td class="num">${fmt(sumCurAll)}</td><td class="num">${fmt(sumGrandAll)}</td></tr>`;
+    }
+
+    function renderAdminMonthly() {
+      if (!adminState) return;
+      const mIdx = Number(document.getElementById("monthSelect").value);
+      const rate = Number(document.getElementById("shareRate").value) || 2000;
+      const q = (document.getElementById("searchInput").value||"").trim().toLowerCase();
+      const body = document.getElementById("adminMonthlyBody");
+      body.innerHTML = "";
+      adminState.members.forEach((m, idx) => {
+        if (q && !m.name.toLowerCase().includes(q) && !String(m.no).includes(q)) return;
+        const rec = adminState.records[m.no];
+        const md = rec.months[mIdx];
+        const pm = PAY_METHODS.map(p => `<option value="${p}" ${md.method===p?'selected':''}>${p||'-- মাধ্যম --'}</option>`).join("");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${idx+1}</td><td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td>${m.shares}</td><td class="num">${fmt(m.shares*rate)}</td>
+          <td><input type="text" style="width:95px" value="${md.date||''}" onchange="adminState.records[${m.no}].months[${mIdx}].date=this.value" /></td>
+          <td><select onchange="adminState.records[${m.no}].months[${mIdx}].method=this.value">${pm}</select></td>
+          <td><select onchange="adminState.records[${m.no}].months[${mIdx}].status=this.value;renderAdminAll()"><option value="Due" ${md.status==='Due'?'selected':''}>Due</option><option value="Paid" ${md.status==='Paid'?'selected':''}>Paid</option></select></td>
+          <td><input type="text" value="${md.remark||''}" onchange="adminState.records[${m.no}].months[${mIdx}].remark=this.value" /></td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    function addIncome() {
+      const mIdx = Number(document.getElementById("ieMonthSelect").value);
+      const t = document.getElementById("incTitle").value.trim(), a = Number(document.getElementById("incAmount").value) || 0;
+      if (!t || a <= 0) return;
+      adminState.incomesByMonth[mIdx].push({ title: t, amount: a });
+      document.getElementById("incTitle").value = ""; document.getElementById("incAmount").value = "";
+      setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll();
+    }
+    function addExpense() {
+      const mIdx = Number(document.getElementById("ieMonthSelect").value);
+      const t = document.getElementById("expTitle").value.trim(), a = Number(document.getElementById("expAmount").value) || 0;
+      if (!t || a <= 0) return;
+      adminState.expensesByMonth[mIdx].push({ title: t, amount: a });
+      document.getElementById("expTitle").value = ""; document.getElementById("expAmount").value = "";
+      setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll();
+    }
+    function removeIEItem(type, mIdx, idx) {
+      if (type === "inc") adminState.incomesByMonth[mIdx].splice(idx, 1);
+      else adminState.expensesByMonth[mIdx].splice(idx, 1);
+      setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll();
+    }
+
+    function renderAdminIE() {
+      if (!adminState) return;
+      const mIdx = Number(document.getElementById("ieMonthSelect").value);
+      const ie = computeMonthlyIE();
+      const curM = ie.monthly[mIdx];
+      document.getElementById("ieSummary").innerHTML = `
+        <span><b>${MONTHS[mIdx]} আয়:</b> ${fmt(curM.totalIncome)}</span>
+        <span><b>${MONTHS[mIdx]} ব্যয়:</b> ${fmt(curM.expense)}</span>
+        <span><b>${MONTHS[mIdx]} নিট:</b> ${fmt(curM.net)}</span>
+        <span><b>বার্ষিক মোট আয়:</b> ${fmt(ie.totalIncome)}</span>
+        <span><b>বার্ষিক মোট ব্যয়:</b> ${fmt(ie.totalExpense)}</span>
+        <span><b>বার্ষিক নিট:</b> ${fmt(ie.net)}</span>
+      `;
+      const incs = adminState.incomesByMonth[mIdx] || [];
+      document.getElementById("incList").innerHTML = incs.length
+        ? incs.map((x, i) => `<div class="ie-item"><span>${x.title} — <b>${fmt(x.amount)}</b></span><button class="del-btn" onclick="removeIEItem('inc', ${mIdx}, ${i})">মুছুন</button></div>`).join("")
+        : `<div class="hint">এই মাসে অতিরিক্ত আয় যোগ করা হয়নি।</div>`;
+      const exps = adminState.expensesByMonth[mIdx] || [];
+      document.getElementById("expList").innerHTML = exps.length
+        ? exps.map((x, i) => `<div class="ie-item"><span>${x.title} — <b>${fmt(x.amount)}</b></span><button class="del-btn" onclick="removeIEItem('exp', ${mIdx}, ${i})">মুছুন</button></div>`).join("")
+        : `<div class="hint">এই মাসে কোনো ব্যয় যোগ করা হয়নি।</div>`;
+      document.getElementById("ieMonthlyBody").innerHTML = ie.monthly.map(row => `
+        <tr><td><b>${MONTHS[row.monthIdx]}</b> (${MONTHS_BN[row.monthIdx]})</td><td class="num">${fmt(row.memberCollection)}</td><td class="num">${fmt(row.extraIncome)}</td><td class="num"><b>${fmt(row.totalIncome)}</b></td><td class="num">${fmt(row.expense)}</td><td class="num"><b>${fmt(row.net)}</b></td></tr>
+      `).join("");
+      document.getElementById("ieMonthlyFoot").innerHTML = `<tr class="total-row"><td>মোট</td><td class="num">${fmt(ie.totalMemberCollection)}</td><td class="num">${fmt(ie.totalExtraIncome)}</td><td class="num">${fmt(ie.totalIncome)}</td><td class="num">${fmt(ie.totalExpense)}</td><td class="num">${fmt(ie.net)}</td></tr>`;
+    }
+
+    buildYearOptions(2026, 10);
+    if (token) bootApp();
+  </script>
+</body>
+</html>
