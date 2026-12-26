@@ -439,6 +439,7 @@ body { background: #fff; }
 </label>
 <label>প্রতি শেয়ার (৳): <input id="shareRate" type="number" value="2000" onchange="syncRateFromMonthly()" /></label>
 <input id="searchInput" type="text" placeholder="নাম বা নং..." oninput="renderAdminMonthly()" />
+<button type="button" class="btn-danger" onclick="clearSelectedMonthData()">নির্বাচিত মাস ক্লিয়ার</button>
 </div>
 <div class="table-wrap">
 <table>
@@ -599,13 +600,39 @@ const out = {};
 for (let i = 0; i < 12; i++) out[String(i)] = Array.isArray(arr?.[i]) ? arr[i] : [];
 return out;
 }
+function getRec(no) {
+if (!adminState) return { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+if (!adminState.records) adminState.records = {};
+const key = Object.prototype.hasOwnProperty.call(adminState.records, no) ? no : String(no);
+if (!adminState.records[key]) {
+adminState.records[key] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+} else if (!Array.isArray(adminState.records[key].months) || adminState.records[key].months.length !== 12) {
+const prevMonths = adminState.records[key].months;
+adminState.records[key].months = Array.from({length:12}, (_, i) => (prevMonths && prevMonths[i]) || ({date:"",method:"",status:"Due",remark:""}));
+}
+return adminState.records[key];
+}
+function setMonthField(mNo, mIdx, field, val) {
+if (!adminState) return;
+const rec = getRec(mNo);
+const cur = rec.months[mIdx] || { date: "", method: "", status: "Due", remark: "" };
+cur[field] = val;
+rec.months[mIdx] = cur;
+setPill("অসংরক্ষিত পরিবর্তন");
+if (field === "status") renderAdminAll();
+}
 function normalizeState(raw) {
 const base = raw && typeof raw === "object" ? raw : {};
 const members = Array.isArray(base.members) && base.members.length ? base.members : DEFAULT_MEMBERS.slice();
 const records = base.records && typeof base.records === "object" ? base.records : {};
 members.forEach(m => {
-if (!records[m.no]) records[m.no] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
-else if (!Array.isArray(records[m.no].months) || records[m.no].months.length !== 12) records[m.no].months = Array.from({length:12}, (_, i) => (records[m.no].months && records[m.no].months[i]) || ({date:"",method:"",status:"Due",remark:""}));
+const key = Object.prototype.hasOwnProperty.call(records, m.no) ? m.no : String(m.no);
+if (!records[key]) {
+records[key] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+} else if (!Array.isArray(records[key].months) || records[key].months.length !== 12) {
+const prevMonths = records[key].months;
+records[key].months = Array.from({length:12}, (_, i) => (prevMonths && prevMonths[i]) || ({date:"",method:"",status:"Due",remark:""}));
+}
 });
 const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
 return {
@@ -721,13 +748,15 @@ const snap = await getDoc(doc(db, "years", String(year)));
 const data = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
 const rate = Number(data.shareRate) || 2000;
 const m = data.members.find(x => String(x.no) === String(memberNo)) || { no: memberNo, name: "সদস্য", shares: 1 };
-const rec = data.records[m.no] || { prevYear: 0, months: [] };
+const recKey = Object.prototype.hasOwnProperty.call(data.records, m.no) ? m.no : String(m.no);
+const rec = data.records[recKey] || { prevYear: 0, months: [] };
 const months = rec.months || [];
 const curTotal = months.reduce((s, x) => s + (x && x.status === "Paid" ? m.shares * rate : 0), 0);
 const prevTotal = Number(rec.prevYear) || 0;
 let totalBase = 0;
 data.members.forEach(mem => {
-const r = data.records[mem.no];
+const rk = Object.prototype.hasOwnProperty.call(data.records, mem.no) ? mem.no : String(mem.no);
+const r = data.records[rk];
 if (!r) return;
 totalBase += (Number(r.prevYear)||0) + (r.months||[]).filter(md => md && md.status === "Paid").length * (Number(mem.shares)||0) * rate;
 });
@@ -823,14 +852,130 @@ return `<tr><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num"
 }
 function openPrintableWindow(title, bodyHtml) {
 const w = window.open("", "_blank"); if (!w) { window.print(); return; }
-w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:'Segoe UI',Tahoma,sans-serif;padding:24px;color:#0f172a}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding-bottom:12px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#073b3a;color:#fff}</style></head><body><div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+const isReceipt = String(title).startsWith("Member Payment Receipt");
+const outerHdr = isReceipt
+? ""
+: `<div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>`;
+w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;padding:16px;color:#0f172a}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding-bottom:12px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}</style></head><body>${outerHdr}${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
 w.document.close();
 }
 function downloadReceipt(reqId) {
 const year = document.getElementById("yearSelect").value;
 const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
 if (!r || r.status !== "Approved") return;
-openPrintableWindow(`পেমেন্ট রসিদ - ${r.id}`, `<p><b>সদস্য:</b> ${r.memberName} (${r.memberNo})</p><p><b>পরিমাণ:</b> ${fmt(r.amount)} | <b>মাধ্যম:</b> ${r.method} | <b>TrxID:</b> ${r.trxId} | <b>তারিখ:</b> ${r.date}</p>`);
+const memberObj =
+lastMemberStatement?.member && String(lastMemberStatement.member.no) === String(r.memberNo)
+? lastMemberStatement.member
+: (adminState?.members || []).find(m => String(m.no) === String(r.memberNo)) || {};
+const shares = Number(memberObj.shares) || 1;
+const rate = Number(lastMemberStatement?.rate || adminState?.shareRate || 2000);
+const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [Number(r.monthIdx) || 0];
+const monthLabel = monthIndices.map(i => MONTHS[i] || "").filter(Boolean).join(", ") || "-";
+const qtyMonths = Math.max(1, monthIndices.length);
+const unitPrice = shares * rate;
+const amount = Number(r.amount) || (qtyMonths * unitPrice);
+const dueAmt = Number(r.dueAmount) || 0;
+const feeAmt = Number(r.txFee) || 0;
+const totalAmt = amount + dueAmt + feeAmt;
+const fmtBdt = (n) => "৳" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const method = r.method || "Bank";
+const methodLower = method.toLowerCase();
+const methodIcon = methodLower.includes("bank") ? "🏛️" : (methodLower.includes("bkash") || methodLower.includes("nagad") || methodLower.includes("rocket") ? "📱" : "💵");
+const receiptHtml = `
+<style>
+@page { size: A4 portrait; margin: 10mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; background: #fff; }
+.rc-sheet { max-width: 760px; margin: 0 auto; border: 1px solid #dbeafe; padding: 18px 22px 26px; }
+.rc-hdr { display: grid; grid-template-columns: 92px 1fr 190px; gap: 14px; align-items: center; border-bottom: 3px solid #0284c7; padding-bottom: 12px; }
+.rc-logo { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 3px solid #16a34a; background: #fff; }
+.rc-org-title { margin: 0; font-size: 21px; font-weight: 900; color: #0f4c81; line-height: 1.15; text-transform: uppercase; }
+.rc-org-sub { margin-top: 4px; font-size: 13px; color: #334155; font-weight: 600; }
+.rc-org-phone { margin-top: 4px; font-size: 13.5px; color: #0284c7; font-weight: 800; }
+.rc-doc-badge { background: linear-gradient(180deg, #0ea5e9, #0369a1); color: #fff; text-align: center; padding: 10px 12px; border-radius: 10px; font-weight: 900; }
+.rc-doc-badge small { display: block; font-size: 11px; opacity: 0.95; }
+.rc-doc-badge span { display: block; font-size: 20px; margin-top: 2px; }
+.rc-info { display: grid; grid-template-columns: 1.15fr 1px 0.85fr; gap: 16px; margin-top: 16px; align-items: start; }
+.rc-divider { background: #0284c7; height: 100%; width: 1px; }
+.rc-lbl { font-size: 13px; color: #0284c7; font-weight: 700; margin-bottom: 6px; }
+.rc-name-pill { display: inline-block; background: #bae6fd; color: #0f172a; font-size: 18px; font-weight: 800; padding: 7px 16px; border-radius: 10px; margin-bottom: 12px; }
+.rc-meta-line { font-size: 13.5px; font-weight: 800; color: #0f172a; }
+.rc-meta-line span { margin-right: 14px; }
+.rc-right-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 8px; }
+.rc-right-row .k { color: #0284c7; font-weight: 700; }
+.rc-right-row .v { font-weight: 800; color: #0f172a; text-align: right; }
+.rc-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+.rc-table th { background: linear-gradient(180deg, #0284c7, #0369a1); color: #fff; padding: 9px 12px; font-size: 13.5px; border: 1px solid #0369a1; }
+.rc-table td { border: 1px solid #94a3b8; padding: 11px 12px; font-size: 14px; font-weight: 700; }
+.rc-table td.c, .rc-table th.c { text-align: center; }
+.rc-table td.r, .rc-table th.r { text-align: right; }
+.rc-bottom { display: grid; grid-template-columns: 1fr 1.05fr; gap: 18px; margin-top: 18px; align-items: start; }
+.rc-status-lbl { font-size: 14px; color: #0284c7; font-weight: 700; margin: 10px 0 6px; }
+.rc-method-val { font-size: 20px; font-weight: 900; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+.rc-paid-pill { display: inline-flex; align-items: center; gap: 7px; background: #16a34a; color: #fff; font-size: 18px; font-weight: 900; padding: 6px 14px; border-radius: 999px; }
+.rc-sum-table { width: 100%; border-collapse: collapse; }
+.rc-sum-table td { border: 1px solid #cbd5e1; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.rc-sum-table td.k { background: #e0f2fe; color: #0369a1; width: 58%; }
+.rc-sum-table td.v { text-align: right; background: #f8fafc; color: #0f172a; }
+.rc-sum-table tr.total td.k, .rc-sum-table tr.total td.v { background: #0369a1; color: #fff; font-weight: 900; font-size: 15px; }
+.rc-foot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px; align-items: end; }
+.rc-note-title { font-size: 16px; font-weight: 900; color: #0f172a; margin-bottom: 4px; }
+.rc-note-text { font-size: 13.5px; color: #334155; line-height: 1.45; }
+.rc-stamp-wrap { text-align: center; padding-top: 10px; }
+.rc-stamp { display: inline-block; border: 3px solid #15803d; color: #15803d; font-weight: 900; font-size: 24px; letter-spacing: 3px; padding: 4px 16px; border-radius: 8px; transform: rotate(-14deg); margin-bottom: 10px; }
+.rc-sig-line { border-top: 2px solid #0f172a; padding-top: 6px; font-weight: 800; font-size: 14px; }
+.rc-sig-sub { font-size: 12.5px; color: #334155; font-weight: 600; }
+.rc-trx-ref { margin-top: 14px; font-size: 11.5px; color: #64748b; }
+.rc-ribbon { height: 10px; background: linear-gradient(90deg, #0f172a 0 18%, #dc2626 18% 28%, #0284c7 28% 100%); margin-top: 18px; border-radius: 4px; }
+</style>
+<div class="rc-sheet">
+<div class="rc-hdr">
+<img class="rc-logo" src="${LOGO_SRC}" alt="Logo" />
+<div>
+<h3 class="rc-org-title">ALOKITO JUBO SOMAJ<br/>SOMOBAY SAMITY</h3>
+<div class="rc-org-sub">Bojeshwar, Naria, Shariatpur.</div>
+<div class="rc-org-phone">📞 01351336374</div>
+</div>
+<div class="rc-doc-badge"><small>MEMBER PAYMENT</small><span>RECEIPT</span></div>
+</div>
+<div class="rc-info">
+<div>
+<div class="rc-lbl">Member Name</div>
+<div class="rc-name-pill">${r.memberName || "Member"}</div>
+<div class="rc-meta-line"><span>Member Number: ${r.memberNo}</span><span>Share Number: ${shares}</span></div>
+</div>
+<div class="rc-divider"></div>
+<div>
+<div class="rc-right-row"><span class="k">Receipt Date</span><span class="v">${r.date || "-"}</span></div>
+<div class="rc-right-row"><span class="k">Contribution Month</span><span class="v">${monthLabel}</span></div>
+<div class="rc-right-row"><span class="k">Payment Method</span><span class="v">${method}</span></div>
+</div>
+</div>
+<table class="rc-table">
+<thead><tr><th>Description</th><th class="c">Quantity (Months)</th><th class="r">Unit Price (BDT)</th><th class="r">Amount (BDT)</th></tr></thead>
+<tbody><tr><td>${monthLabel}</td><td class="c">${qtyMonths}</td><td class="r">${fmtBdt(unitPrice)}</td><td class="r">${fmtBdt(amount)}</td></tr></tbody>
+</table>
+<div class="rc-bottom">
+<div>
+<div class="rc-lbl">Payment Method</div>
+<div class="rc-method-val"><span>${methodIcon}</span><span>${method}</span></div>
+<div class="rc-status-lbl">Payment Status</div>
+<div class="rc-paid-pill"><span>✔</span><span>${r.status}</span></div>
+<div class="rc-trx-ref">Receipt ID: ${r.id} • TrxID: ${r.trxId || "-"} • Year: ${year}</div>
+</div>
+<table class="rc-sum-table">
+<tr><td class="k">Due Amount</td><td class="v">${fmtBdt(dueAmt)}</td></tr>
+<tr><td class="k">Transaction Fee</td><td class="v">${fmtBdt(feeAmt)}</td></tr>
+<tr class="total"><td class="k">Total Amount</td><td class="v">${fmtBdt(totalAmt)}</td></tr>
+</table>
+</div>
+<div class="rc-foot-grid">
+<div><div class="rc-note-title">Note:</div><div class="rc-note-text">Thank you for being a valued member of Alokito Jubo Somaj Somobay Samity.</div></div>
+<div class="rc-stamp-wrap"><div class="rc-stamp">PAID</div><div class="rc-sig-line">Authorized Signature</div><div class="rc-sig-sub">Alokito Jubo Somaj Somobay Samity</div></div>
+</div>
+<div class="rc-ribbon"></div>
+</div>
+`;
+openPrintableWindow(`Member Payment Receipt - ${r.id}`, receiptHtml);
 }
 function downloadMemberStatementCSV() {
 if (!lastMemberStatement) return;
@@ -897,7 +1042,7 @@ try {
 await setDoc(doc(db, "users", String(no)), { memberNo: String(no), pin, name, role: "member" });
 adminState.members.push({ no, name, phone, shares, status: "Due" });
 if (phone) setMemberPhone(no, phone);
-adminState.records[no] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+adminState.records[String(no)] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
 document.getElementById("newMemNo").value = ""; document.getElementById("newMemName").value = ""; document.getElementById("newMemPin").value = "";
 saveAndRenderPortalStats(adminState.members); renderAdminAll(); await adminSave();
 msg.style.color = "#166534"; msg.textContent = "সফল! সদস্য " + no + " যুক্ত হয়েছে।";
@@ -935,6 +1080,18 @@ pin: newPin
 document.getElementById("pinNewVal").value = "";
 msg.style.color = "#166534"; msg.textContent = `সফল! সদস্য ${mNo} এর নতুন PIN: ${newPin} সেভ হয়েছে।`;
 } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "আপডেট ব্যর্থ: " + (e.message || e); }
+}
+function clearSelectedMonthData() {
+if (!adminState) return;
+const mIdx = Number(document.getElementById("monthSelect").value);
+const ok = confirm(`${MONTHS_BN[mIdx]} (${MONTHS[mIdx]}) মাসের সব সদস্যের তারিখ, মাধ্যম, অবস্থা (Due) ও মন্তব্য মুছে ফেলবেন?`);
+if (!ok) return;
+adminState.members.forEach(m => {
+const rec = getRec(m.no);
+rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" };
+});
+setPill("অসংরক্ষিত পরিবর্তন");
+renderAdminAll();
 }
 function normalizeIntlPhone(raw) {
 let s = String(raw || "").trim(); if (!s) return "";
@@ -993,8 +1150,9 @@ const list = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]");
 const r = list.find(x => x.id === reqId); if (!r) return;
 r.status = decision;
 const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx];
-if (decision === "Approved" && adminState.records[r.memberNo]) {
-targetMonths.forEach(mIdx => { adminState.records[r.memberNo].months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId }; });
+if (decision === "Approved") {
+const rec = getRec(r.memberNo);
+targetMonths.forEach(mIdx => { rec.months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId }; });
 }
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
 adminState.paymentRequests = list;
@@ -1011,7 +1169,7 @@ function computeMonthlyIE() {
 const rate = Number(document.getElementById("shareRate").value) || 2000;
 const monthly = Array.from({length:12}, (_, i) => {
 let memberCollection = 0;
-adminState.members.forEach(m => { const md = adminState.records[m.no]?.months?.[i]; if (md && md.status === "Paid") memberCollection += (Number(m.shares)||0)*rate; });
+adminState.members.forEach(m => { const rec = getRec(m.no); const md = rec.months?.[i]; if (md && md.status === "Paid") memberCollection += (Number(m.shares)||0)*rate; });
 const extraIncome = (adminState.incomesByMonth[i]||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
 const expense = (adminState.expensesByMonth[i]||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
 const totalIncome = memberCollection + extraIncome;
@@ -1024,7 +1182,7 @@ const rate = Number(document.getElementById("shareRate").value) || 2000;
 const ie = computeMonthlyIE();
 let totalPrev = 0, totalCur = 0;
 const rows = adminState.members.map(m => {
-const rec = adminState.records[m.no];
+const rec = getRec(m.no);
 const prev = Number(rec.prevYear)||0;
 const cur = rec.months.filter(md => md.status === "Paid").length * m.shares * rate;
 totalPrev += prev; totalCur += cur;
@@ -1053,12 +1211,12 @@ document.getElementById("adminNoticeList").innerHTML = (adminState.notices||[]).
 document.getElementById("adminRulesTextarea").value = (adminState.rules||[]).join("\n");
 }
 function toggleSavingsCell(mNo, mIdx) {
-const rec = adminState.records[mNo]; if (!rec || !rec.months[mIdx]) return;
+const rec = getRec(mNo); if (!rec.months[mIdx]) return;
 rec.months[mIdx].status = rec.months[mIdx].status === "Paid" ? "Due" : "Paid";
 if (rec.months[mIdx].status === "Paid" && !rec.months[mIdx].date) rec.months[mIdx].date = new Date().toISOString().slice(0,10);
 setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll();
 }
-function updatePrevYear(mNo, val) { if (!adminState.records[mNo]) return; adminState.records[mNo].prevYear = Number(val)||0; setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); }
+function updatePrevYear(mNo, val) { const rec = getRec(mNo); rec.prevYear = Number(val)||0; setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); }
 function renderAdminSavings() {
 const rate = Number(document.getElementById("shareRate").value) || 2000;
 const q = (document.getElementById("savingsSearch").value||"").trim().toLowerCase();
@@ -1068,16 +1226,16 @@ let sumPrev = 0, sumCurAll = 0, sumGrandAll = 0;
 const monthSums = Array(12).fill(0);
 adminState.members.forEach(m => {
 if (q && !m.name.toLowerCase().includes(q) && !String(m.no).includes(q)) return;
-const rec = adminState.records[m.no], prev = Number(rec.prevYear)||0;
+const rec = getRec(m.no), prev = Number(rec.prevYear)||0;
 let curTotal = 0;
 const cells = rec.months.map((md, i) => {
 const isPaid = md.status === "Paid", amt = isPaid ? m.shares * rate : 0;
 if (isPaid) { curTotal += amt; monthSums[i] += amt; }
-return `<td><span class="m-amt ${isPaid?'m-paid':'m-due'}" onclick="toggleSavingsCell(${m.no},${i})">${fmt(amt)}</span></td>`;
+return `<td><span class="m-amt ${isPaid?'m-paid':'m-due'}" onclick="toggleSavingsCell('${m.no}',${i})">${fmt(amt)}</span></td>`;
 }).join("");
 sumPrev += prev; sumCurAll += curTotal; sumGrandAll += prev + curTotal;
 const tr = document.createElement("tr");
-tr.innerHTML = `<td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td class="prev-input-cell"><input type="number" value="${prev}" onchange="updatePrevYear(${m.no},this.value)" /></td>${cells}<td class="num"><b>${fmt(curTotal)}</b></td><td class="num"><b>${fmt(prev+curTotal)}</b></td>`;
+tr.innerHTML = `<td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td class="prev-input-cell"><input type="number" value="${prev}" onchange="updatePrevYear('${m.no}',this.value)" /></td>${cells}<td class="num"><b>${fmt(curTotal)}</b></td><td class="num"><b>${fmt(prev+curTotal)}</b></td>`;
 body.appendChild(tr);
 });
 foot.innerHTML = `<tr class="total-row"><td colspan="2">মোট</td><td class="num">${fmt(sumPrev)}</td>${monthSums.map(s=>`<td class="num">${fmt(s)}</td>`).join("")}<td class="num">${fmt(sumCurAll)}</td><td class="num">${fmt(sumGrandAll)}</td></tr>`;
@@ -1088,15 +1246,16 @@ const q = (document.getElementById("searchInput").value||"").trim().toLowerCase(
 const body = document.getElementById("adminMonthlyBody"); body.innerHTML = "";
 adminState.members.forEach((m, idx) => {
 if (q && !m.name.toLowerCase().includes(q) && !String(m.no).includes(q)) return;
-const md = adminState.records[m.no].months[mIdx];
+const rec = getRec(m.no);
+const md = rec.months[mIdx] || { date: "", method: "", status: "Due", remark: "" };
 const pm = PAY_METHODS.map(p=>`<option value="${p}" ${md.method===p?'selected':''}>${p||'-- মাধ্যম --'}</option>`).join("");
 const curPhone = getMemberPhone(m.no) || m.phone || "";
 const tr = document.createElement("tr");
 tr.innerHTML = `<td>${idx+1}</td><td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td>${m.shares}</td><td class="num">${fmt(m.shares*rate)}</td>
-<td><input type="text" style="width:95px" value="${md.date||''}" onchange="adminState.records[${m.no}].months[${mIdx}].date=this.value" /></td>
-<td><select onchange="adminState.records[${m.no}].months[${mIdx}].method=this.value">${pm}</select></td>
-<td><select onchange="adminState.records[${m.no}].months[${mIdx}].status=this.value;renderAdminAll()"><option value="Due" ${md.status==='Due'?'selected':''}>Due</option><option value="Paid" ${md.status==='Paid'?'selected':''}>Paid</option></select></td>
-<td><input type="text" value="${md.remark||''}" onchange="adminState.records[${m.no}].months[${mIdx}].remark=this.value" /></td>
+<td><input type="text" style="width:95px" value="${md.date||''}" onchange="setMonthField('${m.no}',${mIdx},'date',this.value)" /></td>
+<td><select onchange="setMonthField('${m.no}',${mIdx},'method',this.value)">${pm}</select></td>
+<td><select onchange="setMonthField('${m.no}',${mIdx},'status',this.value)"><option value="Due" ${md.status==='Due'?'selected':''}>Due</option><option value="Paid" ${md.status==='Paid'?'selected':''}>Paid</option></select></td>
+<td><input type="text" value="${md.remark||''}" onchange="setMonthField('${m.no}',${mIdx},'remark',this.value)" /></td>
 <td><button type="button" class="btn-gold" onclick="editMemberPhone('${m.no}')">${curPhone ? '✏️ ' + curPhone : '+ নম্বর'}</button></td>
 <td><button type="button" class="btn-teal" onclick="editMemberInfo('${m.no}')">নাম/শেয়ার</button></td>`;
 body.appendChild(tr);
@@ -1152,6 +1311,7 @@ togglePayMonthMenu, onPayMonthChange, submitPaymentRequest,
 markAdminNotifsRead, markMemberNotifsRead,
 downloadReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF,
 adminLoad, adminSave, addMemberWithPin, viewMemberPin, updateMemberPin,
+clearSelectedMonthData, setMonthField,
 editMemberPhone, editMemberInfo, sendWhatsAppForReq, approvePayment,
 switchAdminTab, toggleSavingsCell, updatePrevYear,
 renderAdminSavings, renderAdminMonthly, renderAdminIE,
