@@ -536,7 +536,7 @@ if (m) m.textContent = "JS Error: " + (e.message || "Unknown");
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 const firebaseConfig = {
 apiKey: "AIzaSyDxZU7dKw__Xv_Ts0JDMXGtlwBbYuCS2Ws",
@@ -562,13 +562,14 @@ const PAY_METHODS = ["","bKash","Nagad","Rocket","Upay","Bank Transfer","Bank","
 
 let token = sessionStorage.getItem("ajsss_token") || "";
 let role = sessionStorage.getItem("ajsss_role") || "";
-let memberNo = sessionStorage.getItem("ajsss_memberNo") || "";
+let memberNo = String(sessionStorage.getItem("ajsss_memberNo") || "").trim();
 let adminState = null;
 let memberCloudNotifs = [];
 let lastMemberStatement = null;
 let autoSaveTimer = null;
 let autoSaveInFlight = false;
 let autoSaveQueued = false;
+let liveYearUnsub = null;
 
 function fmt(n) { return "৳" + Math.round(Number(n)||0).toLocaleString("en-IN"); }
 function setPill(t) { document.getElementById("syncPill").textContent = t; }
@@ -592,6 +593,12 @@ const opt = document.createElement("option");
 opt.value = String(y); opt.textContent = String(y);
 if (String(y) === prevSelected) opt.selected = true;
 sel.appendChild(opt);
+}
+}
+function detachLiveYearListener() {
+if (typeof liveYearUnsub === "function") {
+liveYearUnsub();
+liveYearUnsub = null;
 }
 }
 function toMonthArray(val) {
@@ -698,7 +705,7 @@ const snap = await getDoc(userRef);
 if (snap.exists()) {
 const u = snap.data();
 if (String(u.pin) === pin) {
-token = "fb_" + Date.now(); role = u.role || "member"; memberNo = u.memberNo || mNo;
+token = "fb_" + Date.now(); role = u.role || "member"; memberNo = String(u.memberNo || mNo).trim();
 sessionStorage.setItem("ajsss_token", token); sessionStorage.setItem("ajsss_role", role); sessionStorage.setItem("ajsss_memberNo", memberNo);
 msg.textContent = ""; bootApp(); return;
 }
@@ -715,6 +722,7 @@ msg.textContent = "Firebase ত্রুটি: " + (e.message || "Rules চে�
 }
 function doLogout() {
 clearTimeout(autoSaveTimer);
+detachLiveYearListener();
 sessionStorage.clear(); token = ""; role = ""; memberNo = "";
 document.getElementById("appWrap").style.display = "none";
 document.getElementById("loginScreen").style.display = "block";
@@ -724,19 +732,19 @@ document.getElementById("loginScreen").style.display = "none";
 document.getElementById("appWrap").style.display = "block";
 document.getElementById("payDate").value = new Date().toISOString().slice(0,10);
 if (role === "admin") {
-document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল (Firebase)";
+document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল (Live Firebase)";
 document.getElementById("adminButtons").style.display = "flex";
 document.getElementById("memberButtons").style.display = "none";
 document.getElementById("memberView").style.display = "none";
 document.getElementById("adminView").style.display = "block";
-adminLoad();
+startAdminLiveSync();
 } else {
 document.getElementById("whoLabel").textContent = "সদস্য নং: " + memberNo;
 document.getElementById("adminButtons").style.display = "none";
 document.getElementById("memberButtons").style.display = "flex";
 document.getElementById("adminView").style.display = "none";
 document.getElementById("memberView").style.display = "block";
-loadMemberRecord();
+startMemberLiveSync();
 }
 }
 function onYearChange() {
@@ -744,19 +752,14 @@ clearTimeout(autoSaveTimer);
 const y = document.getElementById("yearSelect").value;
 sessionStorage.setItem("ajsss_year", y);
 document.getElementById("savingsSubtitle").textContent = `বছর: ${y} | ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬`;
-if (role === "admin") adminLoad(); else loadMemberRecord();
+if (role === "admin") startAdminLiveSync(); else startMemberLiveSync();
 }
 function syncRateFromSavings() { document.getElementById("shareRate").value = document.getElementById("savingsRate").value; renderAdminAll(); scheduleAutoSave(800); }
 function syncRateFromMonthly() { document.getElementById("savingsRate").value = document.getElementById("shareRate").value; renderAdminAll(); scheduleAutoSave(800); }
 
-async function loadMemberRecord() {
-const year = document.getElementById("yearSelect").value;
-setPill("লোড হচ্ছে...");
-try {
-const snap = await getDoc(doc(db, "years", String(year)));
-const data = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
+function renderMemberFromData(year, data) {
 const rate = Number(data.shareRate) || 2000;
-const m = data.members.find(x => String(x.no) === String(memberNo)) || { no: memberNo, name: "সদস্য", shares: 1 };
+const m = data.members.find(x => String(x.no).trim() === String(memberNo).trim()) || { no: memberNo, name: "সদস্য", shares: 1 };
 const recKey = Object.prototype.hasOwnProperty.call(data.records, m.no) ? m.no : String(m.no);
 const rec = data.records[recKey] || { prevYear: 0, months: [] };
 const months = rec.months || [];
@@ -789,9 +792,30 @@ return `<tr><td><b>${name} (${MONTHS_BN[i]})</b></td><td><span class="${md.statu
 }).join("");
 const cloudReqs = Array.isArray(data.paymentRequests) ? data.paymentRequests : [];
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(cloudReqs));
-renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo) === String(m.no || memberNo)));
+renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo).trim() === String(m.no || memberNo).trim()));
 memberCloudNotifs = Array.isArray(data.memberNotifications) ? data.memberNotifications : [];
 renderMemberNotifications(m.no || memberNo);
+}
+function startMemberLiveSync() {
+detachLiveYearListener();
+const year = document.getElementById("yearSelect").value;
+setPill("লাইভ সংযোগ হচ্ছে...");
+liveYearUnsub = onSnapshot(doc(db, "years", String(year)), (snap) => {
+const data = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
+renderMemberFromData(year, data);
+setPill("লাইভ সিংকড");
+}, (err) => {
+setPill("সিংক ত্রুটি");
+console.error(err);
+});
+}
+async function loadMemberRecord() {
+const year = document.getElementById("yearSelect").value;
+setPill("লোড হচ্ছে...");
+try {
+const snap = await getDoc(doc(db, "years", String(year)));
+const data = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
+renderMemberFromData(year, data);
 setPill("সিংকড (Firebase)");
 } catch (e) { setPill("লোড ত্রুটি"); }
 }
@@ -799,7 +823,6 @@ function getSelectedPayMonths() { return Array.from(document.querySelectorAll("#
 function togglePayMonthMenu() { document.getElementById("payMonthMenu").classList.toggle("open"); }
 function onPayMonthChange() { const sel = getSelectedPayMonths(); document.getElementById("payMonthBtn").textContent = sel.length ? sel.map(i => MONTHS[i]).join(", ") + " ▾" : "মাস নির্বাচন করুন ▾"; }
 document.addEventListener("click", (e) => { const box = document.getElementById("payMonthBox"), menu = document.getElementById("payMonthMenu"); if (box && menu && !box.contains(e.target)) menu.classList.remove("open"); });
-function pushNotif(key, item) { const list = JSON.parse(localStorage.getItem(key) || "[]"); list.unshift(item); localStorage.setItem(key, JSON.stringify(list)); }
 function renderAdminNotifications() {
 const cloudNotifs = Array.isArray(adminState?.adminNotifications) ? adminState.adminNotifications : [];
 const unread = cloudNotifs.filter(n => !n.read);
@@ -817,7 +840,7 @@ renderAdminNotifications();
 await adminSave();
 }
 function renderMemberNotifications(mNo) {
-const list = (memberCloudNotifs || []).filter(n => String(n.memberNo) === String(mNo) && !n.read);
+const list = (memberCloudNotifs || []).filter(n => String(n.memberNo).trim() === String(mNo).trim() && !n.read);
 const banner = document.getElementById("memberNotifBanner");
 if (!banner) return;
 if (!list.length) { banner.style.display = "none"; return; }
@@ -826,7 +849,7 @@ banner.innerHTML = `<div class="notif-list-mini">${list.slice(0,5).map(n => `<di
 }
 async function markMemberNotifsRead(mNo) {
 const year = document.getElementById("yearSelect").value;
-memberCloudNotifs = (memberCloudNotifs || []).map(n => String(n.memberNo) === String(mNo) ? { ...n, read: true } : n);
+memberCloudNotifs = (memberCloudNotifs || []).map(n => String(n.memberNo).trim() === String(mNo).trim() ? { ...n, read: true } : n);
 renderMemberNotifications(mNo);
 try {
 await setDoc(doc(db, "years", String(year)), {
@@ -845,33 +868,66 @@ const method = document.getElementById("payMethod").value;
 const trxId = document.getElementById("payTrx").value.trim();
 const date = document.getElementById("payDate").value || new Date().toISOString().slice(0,10);
 const msg = document.getElementById("payReqMsg");
-if (!monthIndices.length || amount <= 0 || !trxId) { msg.style.color = "var(--red)"; msg.textContent = "মাস, পরিমাণ এবং Transaction ID দিন।"; return; }
+const cleanMemberNo = String(lastMemberStatement?.member?.no || memberNo).trim();
+if (!monthIndices.length || amount <= 0 || !trxId || !cleanMemberNo) {
+msg.style.color = "var(--red)";
+msg.textContent = "মাস, পরিমাণ এবং Transaction ID দিন।";
+return;
+}
 msg.style.color = "var(--secondary)";
-msg.textContent = "সার্ভারে পাঠানো হচ্ছে...";
-const mName = lastMemberStatement?.member?.name || ("Member " + memberNo);
+msg.textContent = "সার্ভারে পাঠানো ও যাচাই হচ্ছে...";
+const mName = lastMemberStatement?.member?.name || ("Member " + cleanMemberNo);
 const reqId = "REQ-" + Date.now();
-const newReq = { id: reqId, year: String(year), memberNo: String(memberNo), memberName: mName, monthIdx: monthIndices[0], monthIndices, amount, dueAmount, txFee, method, trxId, date, status: "Pending" };
-const newNotif = { id: "AN-" + Date.now(), reqId, memberNo: String(memberNo), message: `সদস্য ${memberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন।`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false };
+const newReq = {
+id: reqId, year: String(year), memberNo: cleanMemberNo, memberName: mName,
+monthIdx: monthIndices[0], monthIndices, amount, dueAmount, txFee, method, trxId, date, status: "Pending"
+};
+const newNotif = {
+id: "AN-" + Date.now(), reqId, memberNo: cleanMemberNo,
+message: `সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন।`,
+time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false
+};
 try {
 const yearRef = doc(db, "years", String(year));
 const snap = await getDoc(yearRef);
-const data = snap.exists() ? snap.data() : {};
-const cloudReqs = Array.isArray(data.paymentRequests) ? data.paymentRequests.slice() : [];
+const baseData = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
+const cloudReqs = baseData.paymentRequests.slice();
 cloudReqs.unshift(newReq);
-const cloudNotifs = Array.isArray(data.adminNotifications) ? data.adminNotifications.slice() : [];
+const cloudNotifs = baseData.adminNotifications.slice();
 cloudNotifs.unshift(newNotif);
-await setDoc(yearRef, {
+
+const payload = {
+members: baseData.members,
+records: baseData.records,
+incomesByMonth: toMonthMap(baseData.incomesByMonth),
+expensesByMonth: toMonthMap(baseData.expensesByMonth),
 paymentRequests: cloudReqs,
 adminNotifications: cloudNotifs.slice(0, 50),
+memberNotifications: (baseData.memberNotifications || []).slice(0, 100),
+shareRate: baseData.shareRate,
+notices: baseData.notices || [],
+rules: baseData.rules || [],
 updatedAt: new Date().toISOString()
-}, { merge: true });
-localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(cloudReqs));
-document.getElementById("payAmount").value = ""; document.getElementById("payTrx").value = "";
-msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সফলভাবে ক্লাউডে জমা হয়েছে!";
-renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo) === String(memberNo)));
+};
+await setDoc(yearRef, payload, { merge: true });
+
+// Read-back verification: সার্ভার থেকে আসলেই সেভ হয়েছে কি না যাচাই
+const verifySnap = await getDoc(yearRef);
+const verifyReqs = verifySnap.exists() && Array.isArray(verifySnap.data().paymentRequests) ? verifySnap.data().paymentRequests : [];
+const persisted = verifyReqs.some(r => r.id === reqId);
+if (!persisted) {
+throw new Error("Firestore Rules বা নেটওয়ার্কের কারণে রিকোয়েস্ট সংরক্ষিত হয়নি।");
+}
+
+localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(verifyReqs));
+document.getElementById("payAmount").value = "";
+document.getElementById("payTrx").value = "";
+msg.style.color = "var(--paid-fg)";
+msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত ও যাচাইকৃত হয়েছে!";
+renderMemberPayReqs(verifyReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
 } catch (e) {
 msg.style.color = "var(--red)";
-msg.textContent = "ব্যর্থ! ক্লাউডে সেভ হয়নি: " + (e.message || e);
+msg.textContent = "❌ ব্যর্থ! রিকোয়েস্ট ক্লাউডে যুক্ত হয়নি: " + (e.message || e);
 }
 }
 function renderMemberPayReqs(reqs) {
@@ -1025,6 +1081,26 @@ const rowsHtml = MONTHS.map((mName, i) => { const md = s.months[i] || {}; return
 openPrintableWindow(`সদস্য স্টেটমেন্ট - ${s.member.name} (${s.year})`, `<table><thead><tr><th>মাস</th><th>অবস্থা</th><th>তারিখ</th><th>মাধ্যম</th><th>পরিমাণ</th><th>মন্তব্য</th></tr></thead><tbody>${rowsHtml}</tbody></table>`);
 }
 
+function startAdminLiveSync() {
+detachLiveYearListener();
+const year = document.getElementById("yearSelect").value;
+document.getElementById("savingsSubtitle").textContent = `বছর: ${year} | ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬`;
+setPill("লাইভ সংযোগ হচ্ছে...");
+liveYearUnsub = onSnapshot(doc(db, "years", String(year)), (snap) => {
+if (autoSaveInFlight) return;
+adminState = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
+document.getElementById("shareRate").value = adminState.shareRate;
+document.getElementById("savingsRate").value = adminState.shareRate;
+localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(adminState.paymentRequests || []));
+renderPortalMeta(adminState.notices, adminState.rules);
+saveAndRenderPortalStats(adminState.members);
+setPill("লাইভ সিংকড");
+renderAdminAll();
+}, (err) => {
+setPill("সিংক ত্রুটি");
+console.error(err);
+});
+}
 async function adminLoad() {
 const year = document.getElementById("yearSelect").value;
 document.getElementById("savingsSubtitle").textContent = `বছর: ${year} | ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬`;
@@ -1212,7 +1288,7 @@ localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
 adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
 adminState.memberNotifications.unshift({
 id: "MN-" + Date.now(),
-memberNo: String(r.memberNo),
+memberNo: String(r.memberNo).trim(),
 message: `${targetMonths.map(i => MONTHS[i]).join(", ")} মাসের ${fmt(r.amount)} পেমেন্ট ${decision === "Approved" ? "অনুমোদিত হয়েছে" : "বাতিল হয়েছে"}।`,
 time: new Date().toLocaleTimeString("en-US", { hour12: true }),
 read: false
