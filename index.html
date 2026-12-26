@@ -18,7 +18,6 @@ body {
 margin: 0; background: linear-gradient(180deg, #dff2e6 0%, #f3f7f4 45%, #e8f1eb 100%);
 color: var(--text); font-family: 'Segoe UI', Tahoma, sans-serif; min-height: 100vh;
 }
-/* Hero Header */
 .hero-header {
 background: linear-gradient(125deg, #042826 0%, var(--primary) 45%, var(--secondary) 100%);
 color: #fff; padding: 18px 20px; border-bottom: 4px solid var(--gold);
@@ -32,13 +31,12 @@ justify-content: center; gap: 18px; flex-wrap: wrap; text-align: center;
 width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
 border: 3px solid var(--gold); background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
 }
-.hero-title { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.2px; text-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+.hero-title { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.2px; }
 .hero-sub { margin: 4px 0 8px; font-size: 13.5px; color: #d1fae5; font-weight: 600; line-height: 1.5; }
 .hero-slogan {
 display: inline-block; background: rgba(255,255,255,0.14); border: 1px solid rgba(212,175,55,0.75);
 color: #fef08a; padding: 4px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
 }
-/* 3-Column Login Portal Layout */
 .portal-shell {
 max-width: 1360px; margin: 22px auto; padding: 0 14px 36px;
 display: grid; grid-template-columns: 300px minmax(340px, 440px) 320px;
@@ -80,7 +78,6 @@ display: flex; justify-content: space-between; align-items: center;
 .notice-item { border-bottom: 1px dashed #cbd5e1; padding: 10px 0; font-size: 13px; line-height: 1.45; }
 .notice-item:last-child { border-bottom: none; padding-bottom: 0; }
 .notice-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
-/* Center Login Card */
 .login-card {
 background: #fff; border: 2px solid var(--secondary); border-radius: 20px;
 overflow: hidden; box-shadow: 0 14px 36px rgba(7, 59, 58, 0.14);
@@ -122,7 +119,6 @@ background: linear-gradient(125deg, #042826, var(--primary));
 color: #e2e8f0; padding: 14px 18px; text-align: center; font-size: 12.5px;
 border-top: 3px solid var(--gold);
 }
-/* Authenticated App */
 .wrap { max-width: 1440px; margin: 16px auto; padding: 0 12px 44px; display: none; }
 .top-bar {
 background: #fff; border: 1px solid var(--border); border-radius: 14px;
@@ -214,130 +210,4 @@ body { background: #fff; }
 <img class="hero-logo" src="logo.png" alt="আলোকিত যুব সমাজ সমবায় সমিতি লোগো" />
 <div>
 <h1 class="hero-title">আলোকিত যুব সমাজ সমবায় সমিতি</h1>
-<div class="hero-sub">Alokito Jubo Somaj Somobay Samity<br/>ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
-<div class="hero-slogan">“একতা, সহযোগিতা ও সমৃদ্ধির পথে এগিয়ে চলি”</div>
-</div>
-</div>
-</header>
-<div id="loginScreen">
-<div class="portal-shell">
-<div class="side-col">
-<div class="stat-card">
-<div class="stat-icon">👥</div>
-<div><div class="stat-lbl">মোট সদস্য</div><div class="stat-val" id="portalMemberCount">55 জন</div></div>
-</div>
-<div class="stat-card">
-<div class="stat-icon">📈</div>
-<div><div class="stat-lbl">মোট শেয়ার</div><div class="stat-val" id="portalShareCount">74 টি</div></div>
-</div>
-<div class="clock-card">
-<div style="font-size:12px;font-weight:700;color:#fef08a;">🕒 বর্তমান সময় ও তারিখ</div>
-<div class="clock-time" id="liveClock">--:--:--</div>
-<div class="clock-date" id="liveDate">লোড হচ্ছে...</div>
-</div>
-<div class="rules-card">
-<div class="card-hdr"><span>📜 সমিতির নিয়মাবলী</span></div>
-<div class="card-body">
-<ul class="rules-list" id="portalRulesList">
-<li>প্রতি মাসে নির্ধারিত শেয়ার অনুযায়ী সঞ্চয় জমা দিতে হবে।</li>
-<li>bKash / Nagad / Bank পেমেন্টের TrxID ও রসিদ সংরক্ষণ করুন।</li>
-<li>অ্যাডমিন অনুমোদনের পর পেমেন্ট চূড়ান্ত ও ডাউনলোডযোগ্য হবে।</li>
-<li>বার্ষিক লভ্যাংশ সদস্যের মোট জমার অনুপাতে বণ্টিত হবে।</li>
-</ul>
-</div>
-</div>
-</div>
-<div class="login-card">
-<div class="login-hdr">🔐 লগইন করুন</div>
-<div class="login-body">
-<div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px;">
-সমবায়ের সুবিধা পেতে আপনার অ্যাকাউন্টে প্রবেশ করুন
-</div>
-<label>সদস্য নং (অথবা <code>admin</code>)</label>
-<div class="input-wrap"><input id="loginMemberNo" type="text" placeholder="উদাহরণ: 101" /></div>
-<label>PIN</label>
-<div class="input-wrap">
-<input id="loginPin" type="password" placeholder="আপনার PIN লিখুন" />
-<button type="button" class="eye-btn" onclick="togglePinEye()" title="PIN দেখুন">👁️</button>
-</div>
-<button class="btn-login" onclick="doLogin()">➔ লগইন</button>
-<div class="msg" id="loginMsg"></div>
-<div class="trust-strip">🛡️ নিরাপদ ও বিশ্বাসযোগ্য সমবায় ব্যবস্থা</div>
-</div>
-</div>
-<div class="side-col">
-<div class="notice-card">
-<div class="card-hdr"><span>📢 নোটিশ বোর্ড</span><span style="font-size:11px;background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:999px;">Live</span></div>
-<div class="card-body" id="portalNoticeList">
-<div class="notice-item"><b style="color:var(--red);">●</b> র মাসিক সভা ও বার্ষিক হিসাব পর্যালোচনা।<div class="notice-meta">📅 24-12-2026</div></div>
-<div class="notice-item"><b style="color:var(--accent);">●</b> সকল সদস্যের মাসিক সঞ্চয় ও পেমেন্ট রিকোয়েস্ট সময়মতো জমা দিন।<div class="notice-meta">📅 20-12-2026</div></div>
-<div class="notice-item"><b style="color:var(--blue);">●</b> আগামী জানুয়ারি মাসে বিনিয়োগ ও লভ্যাংশ বণ্টন আপডেট প্রকাশ হবে।<div class="notice-meta">📅 15-12-2026</div></div>
-</div>
-</div>
-</div>
-</div>
-<div class="value-bar">
-<div class="value-inner">
-<div class="value-item"><b>✅ স্বচ্ছতা</b><span>আমাদের অঙ্গীকার</span></div>
-<div class="value-item"><b>🤝 সহযোগিতা</b><span>আমাদের শক্তি</span></div>
-<div class="value-item"><b>📊 সমৃদ্ধি</b><span>আমাদের লক্ষ্য</span></div>
-<div class="value-item"><b>🌱 উন্নতি</b><span>সবার জন্য উন্নত সমাজ</span></div>
-</div>
-</div>
-</div>
-<!-- Authenticated Portal -->
-<div class="wrap" id="appWrap">
-<div class="top-bar">
-<div class="controls">
-<b id="whoLabel"></b>
-<span class="status-pill" id="syncPill">প্রস্তুত</span>
-<label>বছর: <select id="yearSelect" onchange="onYearChange()"></select></label>
-</div>
-<div class="controls" id="memberButtons" style="display:none;">
-<button class="btn-teal" onclick="downloadMemberStatementCSV()">স্টেটমেন্ট CSV</button>
-<button class="btn-gold" onclick="downloadMemberStatementPDF()">স্টেটমেন্ট প্রিন্ট / PDF</button>
-</div>
-<div class="controls" id="adminButtons" style="display:none;">
-<button class="btn-primary" onclick="adminLoad()">ক্লাউড থেকে লোড</button>
-<button class="btn-gold" onclick="adminSave()">ক্লাউডে সেভ</button>
-<button class="btn-teal" onclick="downloadAllDetailsCSV()">সব ডাটা CSV</button>
-<button class="btn-teal" onclick="downloadAllDetailsExcel()">সব ডাটা Excel (.xls)</button>
-<button class="btn-gold" onclick="downloadFullReportPrint()">সম্পূর্ণ রিপোর্ট PDF</button>
-</div>
-<button class="btn-danger" onclick="doLogout()">লগআউট</button>
-</div>
-<!-- Member View -->
-<div id="memberView" style="display:none;">
-<div class="sheet-banner">
-<img src="logo.png" alt="লোগো" />
-<div>
-<h2 id="memberBannerTitle">সদস্য হিসাব বিবরণী (Statement)</h2>
-<div class="sub" id="memberBannerSub">আলোকিত যুব সমাজ সমবায় সমিতি • ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
-</div>
-</div>
-<div class="notif-banner member-notif" id="memberNotifBanner"></div>
-<div class="kpi-grid" id="memberKpis"></div>
-<div class="panel">
-<h3>💳 পেমেন্ট জমা দিন (অ্যাডমিন অনুমোদনের জন্য)</h3>
-<div class="pay-form-grid">
-<div class="multi-month-box" id="payMonthBox">
-<button type="button" class="multi-month-btn" id="payMonthBtn" onclick="togglePayMonthMenu()">মাস নির্বাচন করুন (January) ▾</button>
-<div class="multi-month-menu" id="payMonthMenu">
-<label class="multi-month-opt"><input type="checkbox" value="0" checked onchange="onPayMonthChange()" /> January (জানুয়ারি)</label>
-<label class="multi-month-opt"><input type="checkbox" value="1" onchange="onPayMonthChange()" /> February (ফেব্রুয়ারি)</label>
-<label class="multi-month-opt"><input type="checkbox" value="2" onchange="onPayMonthChange()" /> March (মার্চ)</label>
-<label class="multi-month-opt"><input type="checkbox" value="3" onchange="onPayMonthChange()" /> April (এপ্রিল)</label>
-<label class="multi-month-opt"><input type="checkbox" value="4" onchange="onPayMonthChange()" /> May (মে)</label>
-<label class="multi-month-opt"><input type="checkbox" value="5" onchange="onPayMonthChange()" /> June (জুন)</label>
-<label class="multi-month-opt"><input type="checkbox" value="6" onchange="onPayMonthChange()" /> July (জুলাই)</label>
-<label class="multi-month-opt"><input type="checkbox" value="7" onchange="onPayMonthChange()" /> August (আগস্ট)</label>
-<label class="multi-month-opt"><input type="checkbox" value="8" onchange="onPayMonthChange()" /> September (সেপ্টেম্বর)</label>
-<label class="multi-month-opt"><input type="checkbox" value="9" onchange="onPayMonthChange()" /> October (অক্টোবর)</label>
-<label class="multi-month-opt"><input type="checkbox" value="10" onchange="onPayMonthChange()" /> November (নভেম্বর)</label>
-<label class="multi-month-opt"><input type="checkbox" value="11" onchange="onPayMonthChange()" /> December (ডিসেম্বর)</label>
-</div>
-</div>
-<input id="payAmount" type="number" placeholder="পরিমাণ (৳)" />
-<input id="payDue" type="number" placeholder="Due Amount (৳)" value="0" />
-<input id="payFee" type="number" placeholder="Transaction Fee (৳)" value="0" />
-<select id="
+<div class="hero-sub">Alokito Jubo Somaj Somobay Samity<br/>ভোজেশ্বর, নড়িয়া, শরীয়তপুর
