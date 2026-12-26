@@ -290,6 +290,7 @@ body { background: #fff; }
 <div class="controls">
 <b id="whoLabel"></b>
 <span class="status-pill" id="syncPill">প্রস্তুত</span>
+<button type="button" class="btn-gold" id="pushEnableBtn" onclick="enablePushNotifications()">🔔 Push চালু করুন</button>
 <label>বছর: <select id="yearSelect" onchange="onYearChange()"></select></label>
 </div>
 <div class="controls" id="memberButtons" style="display:none;">
@@ -537,6 +538,7 @@ if (m) m.textContent = "JS Error: " + (e.message || "Unknown");
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging.js";
 
 const firebaseConfig = {
 apiKey: "AIzaSyDxZU7dKw__Xv_Ts0JDMXGtlwBbYuCS2Ws",
@@ -547,6 +549,8 @@ messagingSenderId: "613165143254",
 appId: "1:613165143254:web:4d99670144960c61e1a577",
 measurementId: "G-1L3TXN5N0Q"
 };
+
+const FCM_VAPID_KEY = "BLhpAvZABdF10yW3jP_jibtzs32WrpwdeGQ3UF1wx1uGQxwnD4J1EN3F-basdc_jbAKMh9MnYpKmDubsfNA_u3U";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -570,6 +574,7 @@ let autoSaveTimer = null;
 let autoSaveInFlight = false;
 let autoSaveQueued = false;
 let liveYearUnsub = null;
+let lastNotifIds = new Set();
 
 function fmt(n) { return "৳" + Math.round(Number(n)||0).toLocaleString("en-IN"); }
 function setPill(t) { document.getElementById("syncPill").textContent = t; }
@@ -582,6 +587,50 @@ document.body.appendChild(a); a.click(); a.remove();
 setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function togglePinEye() { const i = document.getElementById("loginPin"); i.type = i.type === "password" ? "text" : "password"; }
+function showBrowserNotification(title, body) {
+if (!("Notification" in window) || Notification.permission !== "granted") return;
+try { new Notification(title, { body, icon: LOGO_SRC }); } catch (e) {}
+}
+async function enablePushNotifications() {
+const btn = document.getElementById("pushEnableBtn");
+if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+alert("এই ব্রাউজারটি Push Notification সাপোর্ট করে না।");
+return;
+}
+try {
+const perm = await Notification.requestPermission();
+if (perm !== "granted") {
+alert("Push Notification অনুমতি দেওয়া হয়নি।");
+return;
+}
+if (btn) btn.textContent = "⏳ চালু হচ্ছে...";
+const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+const messaging = getMessaging(app);
+const fcmToken = await getToken(messaging, {
+vapidKey: FCM_VAPID_KEY,
+serviceWorkerRegistration: reg
+});
+if (fcmToken) {
+const docId = `${role || "member"}_${String(memberNo || "guest").trim()}`;
+await setDoc(doc(db, "fcmTokens", docId), {
+userKey: String(memberNo || "guest").trim(),
+role: role || "member",
+token: fcmToken,
+updatedAt: new Date().toISOString()
+}, { merge: true });
+onMessage(messaging, (payload) => {
+showBrowserNotification(
+payload.notification?.title || "AJSSS আপডেট",
+payload.notification?.body || "নতুন আপডেট এসেছে।"
+);
+});
+if (btn) btn.textContent = "✅ Push চালু আছে";
+}
+} catch (e) {
+if (btn) btn.textContent = "🔔 Push চালু করুন";
+alert("Push চালু করতে সমস্যা: " + (e.message || e));
+}
+}
 function buildYearOptions(startYear = 2026, aheadYears = 10) {
 const sel = document.getElementById("yearSelect");
 const nowYear = new Date().getFullYear();
@@ -731,6 +780,10 @@ function bootApp() {
 document.getElementById("loginScreen").style.display = "none";
 document.getElementById("appWrap").style.display = "block";
 document.getElementById("payDate").value = new Date().toISOString().slice(0,10);
+if ("Notification" in window && Notification.permission === "granted") {
+const btn = document.getElementById("pushEnableBtn");
+if (btn) btn.textContent = "✅ Push চালু আছে";
+}
 if (role === "admin") {
 document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল (Live Firebase)";
 document.getElementById("adminButtons").style.display = "flex";
@@ -794,6 +847,12 @@ const cloudReqs = Array.isArray(data.paymentRequests) ? data.paymentRequests : [
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(cloudReqs));
 renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo).trim() === String(m.no || memberNo).trim()));
 memberCloudNotifs = Array.isArray(data.memberNotifications) ? data.memberNotifications : [];
+memberCloudNotifs.filter(n => String(n.memberNo).trim() === String(m.no || memberNo).trim() && !n.read).forEach(n => {
+if (n.id && !lastNotifIds.has(n.id)) {
+lastNotifIds.add(n.id);
+showBrowserNotification("AJSSS পেমেন্ট আপডেট", n.message);
+}
+});
 renderMemberNotifications(m.no || memberNo);
 }
 function startMemberLiveSync() {
@@ -809,16 +868,6 @@ setPill("সিংক ত্রুটি");
 console.error(err);
 });
 }
-async function loadMemberRecord() {
-const year = document.getElementById("yearSelect").value;
-setPill("লোড হচ্ছে...");
-try {
-const snap = await getDoc(doc(db, "years", String(year)));
-const data = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
-renderMemberFromData(year, data);
-setPill("সিংকড (Firebase)");
-} catch (e) { setPill("লোড ত্রুটি"); }
-}
 function getSelectedPayMonths() { return Array.from(document.querySelectorAll("#payMonthMenu input[type='checkbox']:checked")).map(b => Number(b.value)).sort((a, b) => a - b); }
 function togglePayMonthMenu() { document.getElementById("payMonthMenu").classList.toggle("open"); }
 function onPayMonthChange() { const sel = getSelectedPayMonths(); document.getElementById("payMonthBtn").textContent = sel.length ? sel.map(i => MONTHS[i]).join(", ") + " ▾" : "মাস নির্বাচন করুন ▾"; }
@@ -826,6 +875,12 @@ document.addEventListener("click", (e) => { const box = document.getElementById(
 function renderAdminNotifications() {
 const cloudNotifs = Array.isArray(adminState?.adminNotifications) ? adminState.adminNotifications : [];
 const unread = cloudNotifs.filter(n => !n.read);
+unread.forEach(n => {
+if (n.id && !lastNotifIds.has(n.id)) {
+lastNotifIds.add(n.id);
+showBrowserNotification("নতুন পেমেন্ট রিকোয়েস্ট", n.message);
+}
+});
 const badge = document.getElementById("adminNotifBadge"), banner = document.getElementById("adminNotifBanner");
 if (badge) { badge.textContent = String(unread.length); badge.style.display = unread.length ? "inline-block" : "none"; }
 if (!banner) return;
@@ -911,11 +966,9 @@ updatedAt: new Date().toISOString()
 };
 await setDoc(yearRef, payload, { merge: true });
 
-// Read-back verification: সার্ভার থেকে আসলেই সেভ হয়েছে কি না যাচাই
 const verifySnap = await getDoc(yearRef);
 const verifyReqs = verifySnap.exists() && Array.isArray(verifySnap.data().paymentRequests) ? verifySnap.data().paymentRequests : [];
-const persisted = verifyReqs.some(r => r.id === reqId);
-if (!persisted) {
+if (!verifyReqs.some(r => r.id === reqId)) {
 throw new Error("Firestore Rules বা নেটওয়ার্কের কারণে রিকোয়েস্ট সংরক্ষিত হয়নি।");
 }
 
@@ -943,9 +996,7 @@ return `<tr><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num"
 function openPrintableWindow(title, bodyHtml) {
 const w = window.open("", "_blank"); if (!w) { window.print(); return; }
 const isReceipt = String(title).startsWith("Member Payment Receipt");
-const outerHdr = isReceipt
-? ""
-: `<div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>`;
+const outerHdr = isReceipt ? "" : `<div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>`;
 w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;padding:0;margin:0;color:#0f172a;background:#fff}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding:12px 16px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}</style></head><body>${outerHdr}${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
 w.document.close();
 }
@@ -953,10 +1004,7 @@ function downloadReceipt(reqId) {
 const year = document.getElementById("yearSelect").value;
 const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
 if (!r || r.status !== "Approved") return;
-const memberObj =
-lastMemberStatement?.member && String(lastMemberStatement.member.no) === String(r.memberNo)
-? lastMemberStatement.member
-: (adminState?.members || []).find(m => String(m.no) === String(r.memberNo)) || {};
+const memberObj = lastMemberStatement?.member && String(lastMemberStatement.member.no) === String(r.memberNo) ? lastMemberStatement.member : (adminState?.members || []).find(m => String(m.no) === String(r.memberNo)) || {};
 const shares = Number(memberObj.shares) || 1;
 const rate = Number(lastMemberStatement?.rate || adminState?.shareRate || 2000);
 const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [Number(r.monthIdx) || 0];
@@ -968,103 +1016,7 @@ const dueAmt = Number(r.dueAmount) || 0;
 const feeAmt = Number(r.txFee) || 0;
 const totalAmt = amount + dueAmt + feeAmt;
 const fmtBdt = (n) => "৳" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const method = r.method || "Bank";
-const methodLower = method.toLowerCase();
-const methodIcon = methodLower.includes("bank") ? "🏛️" : (methodLower.includes("bkash") || methodLower.includes("nagad") || methodLower.includes("rocket") ? "📱" : "💵");
-const receiptHtml = `
-<style>
-@page { size: A4 portrait; margin: 10mm; }
-* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #0f172a; margin: 0; background: #fff; }
-.rc-card { max-width: 760px; margin: 0 auto; background: #fff; border: 2px solid #073b3a; border-radius: 14px; overflow: hidden; position: relative; }
-.rc-watermark { position: fixed; top: 48%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); font-size: 84px; font-weight: 900; letter-spacing: 12px; color: rgba(15, 110, 86, 0.06); pointer-events: none; z-index: 0; white-space: nowrap; }
-.rc-top { background: #073b3a; color: #fff; padding: 18px 22px; display: grid; grid-template-columns: 78px 1fr 185px; gap: 14px; align-items: center; border-bottom: 4px solid #d4af37; position: relative; z-index: 1; }
-.rc-logo { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 2.5px solid #d4af37; background: #fff; }
-.rc-org { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.2; }
-.rc-addr { font-size: 12.5px; color: #d1fae5; margin-top: 4px; }
-.rc-badge-box { background: #0f6e56; border: 1.5px solid #d4af37; border-radius: 10px; padding: 9px 12px; text-align: center; }
-.rc-badge-box small { display: block; font-size: 10px; letter-spacing: 1px; color: #fef08a; font-weight: 800; }
-.rc-badge-box strong { display: block; font-size: 17px; letter-spacing: 0.8px; color: #fff; margin-top: 2px; }
-.rc-meta-strip { background: #eef7f3; border-bottom: 1px solid #cbd5e1; padding: 9px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; color: #073b3a; position: relative; z-index: 1; }
-.rc-body { padding: 20px 22px 24px; position: relative; z-index: 1; }
-.rc-grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 16px; }
-.rc-panel { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }
-.rc-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; font-weight: 800; }
-.rc-member-name { font-size: 19px; font-weight: 900; color: #073b3a; margin: 4px 0 8px; }
-.rc-tags { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; font-weight: 700; }
-.rc-tag { background: #dcfce7; color: #14532d; padding: 3px 9px; border-radius: 999px; border: 1px solid #86efac; }
-.rc-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
-.rc-kv:last-child { border-bottom: none; }
-.rc-kv span { color: #475569; font-weight: 600; }
-.rc-kv b { color: #0f172a; text-align: right; }
-.rc-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-.rc-table th { background: #073b3a; color: #fff; padding: 9px 12px; font-size: 12px; text-align: left; }
-.rc-table th.c, .rc-table td.c { text-align: center; }
-.rc-table th.r, .rc-table td.r { text-align: right; }
-.rc-table td { border: 1px solid #cbd5e1; padding: 10px 12px; font-size: 13px; font-weight: 700; background: #fff; }
-.rc-lower { display: grid; grid-template-columns: 1fr 310px; gap: 18px; margin-top: 16px; align-items: start; }
-.rc-pay-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }
-.rc-pay-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 15px; font-weight: 800; }
-.rc-status-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; background: #15803d; color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; }
-.rc-totals { width: 100%; border-collapse: collapse; }
-.rc-totals td { border: 1px solid #cbd5e1; padding: 8px 12px; font-size: 13px; font-weight: 700; }
-.rc-totals td.k { background: #eef7f3; color: #073b3a; }
-.rc-totals td.v { text-align: right; background: #fff; }
-.rc-totals tr.grand td { background: #073b3a; color: #fef08a; font-size: 14.5px; font-weight: 900; border-color: #073b3a; }
-.rc-footer { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; margin-top: 24px; align-items: end; }
-.rc-note { font-size: 12px; color: #475569; line-height: 1.5; border-left: 3px solid #d4af37; padding-left: 10px; }
-.rc-sig-wrap { text-align: center; }
-.rc-stamp { display: inline-block; border: 2.5px solid #15803d; color: #15803d; font-size: 18px; font-weight: 900; letter-spacing: 3px; padding: 3px 14px; border-radius: 7px; transform: rotate(-10deg); margin-bottom: 14px; background: #f0fdf4; }
-.rc-sig { border-top: 1.5px solid #0f172a; padding-top: 6px; font-size: 12.5px; font-weight: 800; color: #073b3a; }
-.rc-sig small { display: block; font-size: 11px; color: #64748b; font-weight: 600; }
-.rc-bottom-bar { height: 8px; background: linear-gradient(90deg, #073b3a 0 65%, #d4af37 65% 100%); }
-</style>
-<div class="rc-card">
-<div class="rc-watermark">PAID</div>
-<div class="rc-top">
-<img class="rc-logo" src="${LOGO_SRC}" alt="Logo" />
-<div><h3 class="rc-org">ALOKITO JUBO SOMAJ SOMOBAY SAMITY</h3><div class="rc-addr">Bojeshwar, Naria, Shariatpur • 📞 01351336374 • Est. 2026</div></div>
-<div class="rc-badge-box"><small>OFFICIAL COPY</small><strong>PAYMENT RECEIPT</strong></div>
-</div>
-<div class="rc-meta-strip"><span>Receipt No: <b>${r.id}</b></span><span>TrxID: <b>${r.trxId || "-"}</b></span><span>Year: <b>${year}</b></span></div>
-<div class="rc-body">
-<div class="rc-grid-2">
-<div class="rc-panel">
-<div class="rc-label">Member Details</div>
-<div class="rc-member-name">${r.memberName || "Member"}</div>
-<div class="rc-tags"><span class="rc-tag">Member No: ${r.memberNo}</span><span class="rc-tag">Shares: ${shares}</span></div>
-</div>
-<div class="rc-panel">
-<div class="rc-label">Payment Info</div>
-<div class="rc-kv"><span>Receipt Date</span><b>${r.date || "-"}</b></div>
-<div class="rc-kv"><span>Months</span><b>${monthLabel}</b></div>
-<div class="rc-kv"><span>Method</span><b>${method}</b></div>
-</div>
-</div>
-<table class="rc-table">
-<thead><tr><th>Description</th><th class="c">Months</th><th class="r">Unit Price (BDT)</th><th class="r">Amount (BDT)</th></tr></thead>
-<tbody><tr><td>Monthly Share Contribution (${monthLabel})</td><td class="c">${qtyMonths}</td><td class="r">${fmtBdt(unitPrice)}</td><td class="r">${fmtBdt(amount)}</td></tr></tbody>
-</table>
-<div class="rc-lower">
-<div class="rc-pay-box">
-<div class="rc-label">Channel & Verification</div>
-<div class="rc-pay-row"><span>${methodIcon}</span><span>${method}</span></div>
-<div class="rc-status-pill">✓ ${r.status} & Verified</div>
-</div>
-<table class="rc-totals">
-<tr><td class="k">Due Amount</td><td class="v">${fmtBdt(dueAmt)}</td></tr>
-<tr><td class="k">Transaction Fee</td><td class="v">${fmtBdt(feeAmt)}</td></tr>
-<tr class="grand"><td class="k">Total Amount</td><td class="v">${fmtBdt(totalAmt)}</td></tr>
-</table>
-</div>
-<div class="rc-footer">
-<div class="rc-note"><b>Note:</b> Thank you for being a valued member of Alokito Jubo Somaj Somobay Samity. Please keep this receipt for future audit & dividend reference.</div>
-<div class="rc-sig-wrap"><div class="rc-stamp">PAID</div><div class="rc-sig">Authorized Signature<small>Alokito Jubo Somaj Somobay Samity</small></div></div>
-</div>
-</div>
-<div class="rc-bottom-bar"></div>
-</div>
-`;
+const receiptHtml = `<div style="max-width:740px;margin:20px auto;border:2px solid #073b3a;border-radius:12px;padding:20px;"><h2>PAYMENT RECEIPT — ${r.id}</h2><p><b>Member:</b> ${r.memberName} (No: ${r.memberNo}) | <b>Shares:</b> ${shares}</p><p><b>Months:</b> ${monthLabel} (${year}) | <b>Method:</b> ${r.method} | <b>TrxID:</b> ${r.trxId}</p><p><b>Amount:</b> ${fmtBdt(amount)} | <b>Due:</b> ${fmtBdt(dueAmt)} | <b>Fee:</b> ${fmtBdt(feeAmt)} | <b>Total:</b> ${fmtBdt(totalAmt)}</p><p><b>Status:</b> ${r.status}</p></div>`;
 openPrintableWindow(`Member Payment Receipt - ${r.id}`, receiptHtml);
 }
 function downloadMemberStatementCSV() {
@@ -1103,7 +1055,6 @@ console.error(err);
 }
 async function adminLoad() {
 const year = document.getElementById("yearSelect").value;
-document.getElementById("savingsSubtitle").textContent = `বছর: ${year} | ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬`;
 setPill("লোড হচ্ছে...");
 try {
 const snap = await getDoc(doc(db, "years", String(year)));
@@ -1147,13 +1098,8 @@ clearTimeout(autoSaveTimer);
 autoSaveTimer = setTimeout(async () => {
 if (autoSaveInFlight) { autoSaveQueued = true; return; }
 autoSaveInFlight = true;
-try {
-await adminSave();
-setPill("অটো-সেভড (Firebase)");
-} finally {
-autoSaveInFlight = false;
-if (autoSaveQueued) { autoSaveQueued = false; scheduleAutoSave(500); }
-}
+try { await adminSave(); setPill("অটো-সেভড (Firebase)"); }
+finally { autoSaveInFlight = false; if (autoSaveQueued) { autoSaveQueued = false; scheduleAutoSave(500); } }
 }, delayMs);
 }
 async function addMemberWithPin() {
@@ -1198,12 +1144,7 @@ const ref = doc(db, "users", mNo);
 const snap = await getDoc(ref);
 const existing = snap.exists() ? snap.data() : {};
 const mObj = adminState?.members?.find(x => String(x.no).toLowerCase() === mNo);
-await setDoc(ref, {
-memberNo: existing.memberNo || (mNo === "admin" ? "admin" : String(mNo)),
-name: existing.name || (mObj ? mObj.name : (mNo === "admin" ? "Admin" : "Member " + mNo)),
-role: existing.role || (mNo === "admin" ? "admin" : "member"),
-pin: newPin
-}, { merge: true });
+await setDoc(ref, { memberNo: existing.memberNo || (mNo === "admin" ? "admin" : String(mNo)), name: existing.name || (mObj ? mObj.name : (mNo === "admin" ? "Admin" : "Member " + mNo)), role: existing.role || (mNo === "admin" ? "admin" : "member"), pin: newPin }, { merge: true });
 document.getElementById("pinNewVal").value = "";
 msg.style.color = "#166534"; msg.textContent = `সফল! সদস্য ${mNo} এর নতুন PIN: ${newPin} সেভ হয়েছে।`;
 } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "আপডেট ব্যর্থ: " + (e.message || e); }
@@ -1211,15 +1152,9 @@ msg.style.color = "#166534"; msg.textContent = `সফল! সদস্য ${mNo
 function clearSelectedMonthData() {
 if (!adminState) return;
 const mIdx = Number(document.getElementById("monthSelect").value);
-const ok = confirm(`${MONTHS_BN[mIdx]} (${MONTHS[mIdx]}) মাসের সব সদস্যের তারিখ, মাধ্যম, অবস্থা (Due) ও মন্তব্য মুছে ফেলবেন?`);
-if (!ok) return;
-adminState.members.forEach(m => {
-const rec = getRec(m.no);
-rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" };
-});
-setPill("অসংরক্ষিত পরিবর্তন");
-renderAdminAll();
-scheduleAutoSave(600);
+if (!confirm(`${MONTHS_BN[mIdx]} (${MONTHS[mIdx]}) মাসের সব সদস্যের তথ্য মুছে ফেলবেন?`)) return;
+adminState.members.forEach(m => { const rec = getRec(m.no); rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" }; });
+setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(600);
 }
 function normalizeIntlPhone(raw) {
 let s = String(raw || "").trim(); if (!s) return "";
@@ -1443,7 +1378,7 @@ openPrintableWindow(`সম্পূর্ণ বার্ষিক রিপো
 }
 
 Object.assign(window, {
-togglePinEye, doLogin, doLogout, onYearChange,
+togglePinEye, doLogin, doLogout, onYearChange, enablePushNotifications,
 syncRateFromSavings, syncRateFromMonthly,
 togglePayMonthMenu, onPayMonthChange, submitPaymentRequest,
 markAdminNotifsRead, markMemberNotifsRead,
