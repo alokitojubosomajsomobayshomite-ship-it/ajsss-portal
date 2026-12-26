@@ -264,18 +264,18 @@ body { background: #fff; }
 <div class="login-hdr">🔐 লগইন করুন</div>
 <div class="login-body">
 <div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px;">
-সমবায়ের সুবিধা পেতে আপনার অ্যাকাউন্টে প্রবেশ করুন
+সদস্য নং / মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে প্রবেশ করুন
 </div>
-<label>সদস্য নং (অথবা <code>admin</code>)</label>
-<div class="input-wrap"><input id="loginMemberNo" type="text" placeholder="উদাহরণ: 101" /></div>
-<label>PIN</label>
+<label>সদস্য নং / মোবাইল (অথবা <code>admin</code>)</label>
+<div class="input-wrap"><input id="loginMemberNo" type="text" placeholder="উদাহরণ: 101 বা 017xxxxxxxx" /></div>
+<label>পাসওয়ার্ড / PIN</label>
 <div class="input-wrap">
-<input id="loginPin" type="password" placeholder="আপনার PIN লিখুন" />
+<input id="loginPin" type="password" placeholder="আপনার পাসওয়ার্ড বা PIN লিখুন" />
 <button type="button" class="eye-btn" onclick="togglePinEye()" title="PIN দেখুন">👁️</button>
 </div>
 <button class="btn-login" onclick="doLogin()">➔ লগইন</button>
 <div class="msg" id="loginMsg"></div>
-<div class="trust-strip">🛡️ নিরাপদ ও বিশ্বাসযোগ্য সমবায় ব্যবস্থা</div>
+<div class="trust-strip">🛡️ Firebase Auth সুরক্ষিত সমবায় ব্যবস্থা</div>
 </div>
 </div>
 
@@ -432,16 +432,16 @@ body { background: #fff; }
 <input id="newMemName" type="text" placeholder="নতুন সদস্যের নাম" />
 <input id="newMemPhone" type="text" placeholder="WhatsApp নম্বর" />
 <input id="newMemShares" type="number" value="1" min="1" placeholder="শেয়ার সংখ্যা" />
-<input id="newMemPin" type="text" placeholder="প্রাথমিক PIN (যেমন: 1156)" />
-<button class="btn-primary" onclick="addMemberWithPin()">+ নতুন সদস্য ও PIN তৈরি</button>
+<input id="newMemPin" type="text" placeholder="Auth পাসওয়ার্ড (৬+ অক্ষর)" />
+<button class="btn-primary" onclick="addMemberWithPin()">+ নতুন সদস্য তৈরি</button>
 </div>
 <div class="msg" id="addMemberMsg" style="margin-bottom:8px;color:#0a4d3c;text-align:left;"></div>
 
 <div class="add-box" style="background:#fef9c3;border:1px solid #eab308;">
 <input id="pinMemNo" type="text" placeholder="সদস্য নং (যেমন: 101 বা admin)" />
-<button type="button" class="btn-teal" onclick="viewMemberPin()">🔍 PIN দেখুন</button>
-<input id="pinNewVal" type="text" placeholder="নতুন PIN (যেমন: 2201)" />
-<button type="button" class="btn-primary" onclick="updateMemberPin()">💾 PIN আপডেট</button>
+<button type="button" class="btn-teal" onclick="viewMemberPin()">🔍 তথ্য দেখুন</button>
+<input id="pinNewVal" type="text" placeholder="নোট/আপডেট (Auth পাসওয়ার্ড Console থেকে বদলান)" />
+<button type="button" class="btn-primary" onclick="updateMemberPin()">💾 লিংক আপডেট</button>
 </div>
 <div class="msg" id="pinManageMsg" style="margin-bottom:8px;color:#0a4d3c;text-align:left;"></div>
 
@@ -554,6 +554,7 @@ if (m) m.textContent = "JS Error: " + (e.message || "Unknown");
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging.js";
 
@@ -567,13 +568,13 @@ appId: "1:613165143254:web:4d99670144960c61e1a577",
 measurementId: "G-1L3TXN5N0Q"
 };
 
+const AUTH_DOMAIN = "ajsss.portal";
 const FCM_VAPID_KEY = "BLhpAvZABdF10yW3jP_jibtzs32WrpwdeGQ3UF1wx1uGQxwnD4J1EN3F-basdc_jbAKMh9MnYpKmDubsfNA_u3U";
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getFirestore(app);
 const LOGO_SRC = "logo.png";
-const DEFAULT_ADMIN_USER = "admin";
-const DEFAULT_ADMIN_PIN = "1234";
 const DEFAULT_MEMBERS = [
 {"no":101,"name":"মোঃ সোহেল","shares":4,"status":"Due"},{"no":102,"name":"মোঃ মোক্তার হোসেন","shares":3,"status":"Due"},{"no":103,"name":"মোঃ নুর রহমান","shares":1,"status":"Due"},{"no":104,"name":"মোঃ ফারুক হোসাইন","shares":1,"status":"Due"},{"no":105,"name":"কাউছার মাদবর","shares":5,"status":"Due"},{"no":106,"name":"সাজ্জাদ মাদবর","shares":2,"status":"Due"},{"no":107,"name":"মনির শেখ","shares":2,"status":"Due"},{"no":108,"name":"জাহাঙ্গীর ভূঁইয়া","shares":1,"status":"Due"},{"no":109,"name":"মোঃ নিজাম উদ্দিন","shares":2,"status":"Due"},{"no":110,"name":"সুরমা আক্তার","shares":1,"status":"Due"},{"no":111,"name":"মনির হাওলাদার","shares":1,"status":"Due"},{"no":112,"name":"উম্মে হাবিবা","shares":1,"status":"Due"},{"no":113,"name":"আকাশ কোতোয়াল","shares":2,"status":"Due"},{"no":114,"name":"সোহেল ছৈয়াল","shares":1,"status":"Due"},{"no":115,"name":"মাকসুদুল হাসান হৃদয়","shares":2,"status":"Due"},{"no":116,"name":"মাহবুব হাওলাদার","shares":2,"status":"Due"},{"no":117,"name":"আব্দুল্লাহ আল মামুন","shares":1,"status":"Due"},{"no":118,"name":"রেজা উলকারিম","shares":1,"status":"Due"},{"no":119,"name":"সালমান খান","shares":1,"status":"Due"},{"no":120,"name":"রাসেল মাদবর","shares":1,"status":"Due"},{"no":121,"name":"আশিক খান","shares":2,"status":"Due"},{"no":122,"name":"ইউসুফ সরদার","shares":1,"status":"Due"},{"no":123,"name":"মোঃ শরীফ","shares":1,"status":"Due"},{"no":124,"name":"জোবায়ের","shares":1,"status":"Due"},{"no":125,"name":"গোলাম আহাদ","shares":1,"status":"Due"},{"no":126,"name":"রুম্মান হাওলাদার","shares":1,"status":"Due"},{"no":127,"name":"দিদার বেপারী","shares":1,"status":"Due"},{"no":128,"name":"সিয়াম খান","shares":1,"status":"Due"},{"no":129,"name":"সাইফুল ইসলাম","shares":1,"status":"Due"},{"no":130,"name":"আহাদ আকাশ","shares":1,"status":"Due"},{"no":131,"name":"মোঃ আনোয়ার","shares":1,"status":"Due"},{"no":132,"name":"মোঃ সজিব","shares":1,"status":"Due"},{"no":133,"name":"মামুন বেপারী","shares":1,"status":"Due"},{"no":134,"name":"মারুফ বেপারী","shares":1,"status":"Due"},{"no":135,"name":"মাসুদ বেপারী","shares":1,"status":"Due"},{"no":136,"name":"বোরহান হাওলাদার","shares":1,"status":"Due"},{"no":137,"name":"সুজন মৃধা","shares":1,"status":"Due"},{"no":138,"name":"ইব্রাহিম মোল্লা","shares":2,"status":"Due"},{"no":139,"name":"জহিরুল ভূঁইয়া","shares":1,"status":"Due"},{"no":140,"name":"রায়হান হাওলাদার","shares":1,"status":"Due"},{"no":141,"name":"মোঃ শাহাদাত হোসেন শুভ","shares":1,"status":"Due"},{"no":142,"name":"হাসান মাতাব্বর","shares":2,"status":"Due"},{"no":143,"name":"হেলাল কাজী","shares":1,"status":"Due"},{"no":144,"name":"আশরাফ আলী","shares":1,"status":"Due"},{"no":145,"name":"ইমন সরদার","shares":1,"status":"Due"},{"no":146,"name":"সালাম হাওলাদার","shares":1,"status":"Due"},{"no":147,"name":"দীন ইসলাম রাড়ী","shares":1,"status":"Due"},{"no":148,"name":"মোঃ আল-আমিন","shares":1,"status":"Due"},{"no":149,"name":"মোঃ নয়ন খান","shares":1,"status":"Due"},{"no":150,"name":"সিপন শেখ","shares":2,"status":"Due"},{"no":151,"name":"কামাল হোসেন মতিন","shares":1,"status":"Due"},{"no":152,"name":"লুৎফর","shares":1,"status":"Due"},{"no":153,"name":"মোঃ রবিন মিয়া","shares":1,"status":"Due"},{"no":154,"name":"মোঃ কাজল হাওলাদার","shares":1,"status":"Due"},{"no":155,"name":"নয়ন শেখ","shares":1,"status":"Due"}
 ];
@@ -581,9 +582,9 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_BN = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
 const PAY_METHODS = ["","bKash","Nagad","Rocket","Upay","Bank Transfer","Bank","Cash","Cheque"];
 
-let token = sessionStorage.getItem("ajsss_token") || "";
-let role = sessionStorage.getItem("ajsss_role") || "";
-let memberNo = String(sessionStorage.getItem("ajsss_memberNo") || "").trim();
+let role = "";
+let memberNo = "";
+let currentUid = "";
 let adminState = null;
 let memberCloudNotifs = [];
 let lastMemberStatement = null;
@@ -605,6 +606,17 @@ document.body.appendChild(a); a.click(); a.remove();
 setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function togglePinEye() { const i = document.getElementById("loginPin"); i.type = i.type === "password" ? "text" : "password"; }
+
+function toAuthEmail(rawId) {
+const clean = String(rawId || "").trim().toLowerCase();
+if (clean.includes("@")) return clean;
+const normalized = clean.replace(/^\+88/, "");
+return `${normalized}@${AUTH_DOMAIN}`;
+}
+function toAuthPassword(rawPass) {
+const p = String(rawPass || "").trim();
+return p.length >= 6 ? p : `ajsss_${p}`;
+}
 
 function unlockAlertSound() {
 try {
@@ -683,10 +695,13 @@ if (btn) btn.textContent = "⏳ চালু হচ্ছে...";
 const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
 const messaging = getMessaging(app);
 const fcmToken = await getToken(messaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
-if (fcmToken) {
-const docId = `${role || "member"}_${String(memberNo || "guest").trim()}`;
+if (fcmToken && auth.currentUser) {
+const key = String(memberNo || "guest").trim();
+const docId = `${role || "member"}_${key}_${auth.currentUser.uid.slice(0,8)}`;
 await setDoc(doc(db, "fcmTokens", docId), {
-userKey: String(memberNo || "guest").trim(),
+authUid: auth.currentUser.uid,
+email: auth.currentUser.email || "",
+userKey: key,
 role: role || "member",
 token: fcmToken,
 updatedAt: new Date().toISOString()
@@ -800,48 +815,52 @@ document.getElementById("portalShareCount").textContent = `${saved?.shareCount ?
 }
 async function loadPublicPortalStats() {
 renderPortalStats();
-const year = document.getElementById("yearSelect").value || new Date().getFullYear();
-try {
-const snap = await getDoc(doc(db, "years", String(year)));
-if (snap.exists()) {
-const data = snap.data();
-saveAndRenderPortalStats(Array.isArray(data.members) ? data.members : DEFAULT_MEMBERS);
-renderPortalMeta(data.notices, data.rules);
+const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
+if (savedMeta) renderPortalMeta(savedMeta.notices, savedMeta.rules);
 }
-} catch (e) {}
-}
+
 async function doLogin() {
-const mNo = document.getElementById("loginMemberNo").value.trim();
-const pin = document.getElementById("loginPin").value.trim();
+const rawId = document.getElementById("loginMemberNo").value.trim();
+const rawPass = document.getElementById("loginPin").value.trim();
 const msg = document.getElementById("loginMsg");
-if (!mNo || !pin) { msg.textContent = "সদস্য নং ও PIN দিন।"; return; }
-msg.textContent = "যাচাই হচ্ছে...";
+if (!rawId || !rawPass) { msg.textContent = "সদস্য নং / মোবাইল ও পাসওয়ার্ড দিন।"; return; }
+msg.textContent = "Firebase Auth যাচাই হচ্ছে...";
 try {
-const userRef = doc(db, "users", mNo.toLowerCase());
-const snap = await getDoc(userRef);
-if (snap.exists()) {
-const u = snap.data();
-if (String(u.pin) === pin) {
-token = "fb_" + Date.now(); role = u.role || "member"; memberNo = String(u.memberNo || mNo).trim();
-sessionStorage.setItem("ajsss_token", token); sessionStorage.setItem("ajsss_role", role); sessionStorage.setItem("ajsss_memberNo", memberNo);
-msg.textContent = ""; bootApp(); return;
-}
-} else if (mNo.toLowerCase() === DEFAULT_ADMIN_USER && pin === DEFAULT_ADMIN_PIN) {
-await setDoc(userRef, { memberNo: "admin", pin: DEFAULT_ADMIN_PIN, name: "Admin", role: "admin" });
-token = "fb_" + Date.now(); role = "admin"; memberNo = "admin";
-sessionStorage.setItem("ajsss_token", token); sessionStorage.setItem("ajsss_role", role); sessionStorage.setItem("ajsss_memberNo", memberNo);
-msg.textContent = ""; bootApp(); return;
-}
-msg.textContent = "ভুল সদস্য নং বা PIN।";
+const email = toAuthEmail(rawId);
+const password = toAuthPassword(rawPass);
+const cred = await signInWithEmailAndPassword(auth, email, password);
+const user = cred.user;
+const isAdminEmail = (user.email || "").toLowerCase() === `admin@${AUTH_DOMAIN}`;
+const derivedKey = isAdminEmail ? "admin" : String((user.email || rawId).split("@")[0] || rawId).trim();
+const userDocRef = doc(db, "users", isAdminEmail ? "admin" : derivedKey);
+const userSnap = await getDoc(userDocRef);
+const userData = userSnap.exists() ? userSnap.data() : {};
+role = userData.role || (isAdminEmail ? "admin" : "member");
+memberNo = String(userData.memberNo || derivedKey).trim();
+currentUid = user.uid;
+await setDoc(userDocRef, {
+uid: user.uid,
+email: user.email || email,
+memberNo,
+role,
+lastLoginAt: new Date().toISOString()
+}, { merge: true });
+msg.textContent = "";
+bootApp();
 } catch (e) {
-msg.textContent = "Firebase ত্রুটি: " + (e.message || "Rules চেক করুন।");
+msg.textContent = "লগইন ব্যর্থ: " + (e.message || "ভুল তথ্য বা Auth ইউজার নেই।");
 }
 }
-function doLogout() {
-clearTimeout(autoSaveTimer); detachLiveYearListener(); sessionStorage.clear(); token = ""; role = ""; memberNo = "";
+
+async function doLogout() {
+clearTimeout(autoSaveTimer);
+detachLiveYearListener();
+role = ""; memberNo = ""; currentUid = "";
+try { await signOut(auth); } catch (e) {}
 document.getElementById("appWrap").style.display = "none";
 document.getElementById("loginScreen").style.display = "block";
 }
+
 function bootApp() {
 document.getElementById("loginScreen").style.display = "none";
 document.getElementById("appWrap").style.display = "block";
@@ -851,7 +870,7 @@ const btn = document.getElementById("pushEnableBtn");
 if (btn) btn.textContent = "✅ Push চালু আছে";
 }
 if (role === "admin") {
-document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল (Live Firebase)";
+document.getElementById("whoLabel").textContent = "অ্যাডমিন প্যানেল (Auth + Live)";
 document.getElementById("adminButtons").style.display = "flex";
 document.getElementById("memberButtons").style.display = "none";
 document.getElementById("memberView").style.display = "none";
@@ -867,6 +886,22 @@ startMemberLiveSync();
 }
 enablePushNotifications(true);
 }
+
+onAuthStateChanged(auth, async (user) => {
+if (!user) return;
+if (currentUid === user.uid && role) return;
+const isAdminEmail = (user.email || "").toLowerCase() === `admin@${AUTH_DOMAIN}`;
+const derivedKey = isAdminEmail ? "admin" : String((user.email || "").split("@")[0] || "").trim();
+try {
+const snap = await getDoc(doc(db, "users", isAdminEmail ? "admin" : derivedKey));
+const uData = snap.exists() ? snap.data() : {};
+role = uData.role || (isAdminEmail ? "admin" : "member");
+memberNo = String(uData.memberNo || derivedKey).trim();
+currentUid = user.uid;
+bootApp();
+} catch (e) {}
+});
+
 function onYearChange() {
 clearTimeout(autoSaveTimer);
 const y = document.getElementById("yearSelect").value;
@@ -1115,17 +1150,17 @@ finally { autoSaveInFlight = false; if (autoSaveQueued) { autoSaveQueued = false
 }, delayMs);
 }
 async function addMemberWithPin() {
-const no = Number(document.getElementById("newMemNo").value), name = document.getElementById("newMemName").value.trim(), shares = Number(document.getElementById("newMemShares").value) || 1, phone = document.getElementById("newMemPhone").value.trim(), pin = document.getElementById("newMemPin").value.trim(), msg = document.getElementById("addMemberMsg");
-if (!no || !name || !pin) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য নং, নাম এবং প্রাথমিক PIN দিন।"; return; }
+const no = Number(document.getElementById("newMemNo").value), name = document.getElementById("newMemName").value.trim(), shares = Number(document.getElementById("newMemShares").value) || 1, phone = document.getElementById("newMemPhone").value.trim(), msg = document.getElementById("addMemberMsg");
+if (!no || !name) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য নং এবং নাম দিন।"; return; }
 if (adminState.members.some(m => Number(m.no) === no)) { msg.style.color = "#991b1b"; msg.textContent = "এই সদস্য নং ইতিমধ্যে তালিকায় আছে।"; return; }
 try {
-await setDoc(doc(db, "users", String(no)), { memberNo: String(no), pin, name, role: "member" });
+await setDoc(doc(db, "users", String(no)), { memberNo: String(no), email: `${no}@${AUTH_DOMAIN}`, name, role: "member" }, { merge: true });
 adminState.members.push({ no, name, phone, shares, status: "Due" });
 if (phone) setMemberPhone(no, phone);
 adminState.records[String(no)] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
 document.getElementById("newMemNo").value = ""; document.getElementById("newMemName").value = ""; document.getElementById("newMemPin").value = "";
 saveAndRenderPortalStats(adminState.members); renderAdminAll(); await adminSave();
-msg.style.color = "#166534"; msg.textContent = "সফল! সদস্য " + no + " যুক্ত হয়েছে।";
+msg.style.color = "#166534"; msg.textContent = `সদস্য ${no} যুক্ত হয়েছে। Firebase Auth-এ ${no}@${AUTH_DOMAIN} তৈরি করে দিন।`;
 } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "ব্যর্থ: " + (e.message || e); }
 }
 async function viewMemberPin() {
@@ -1134,16 +1169,16 @@ if (!mNo) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য ন�
 try {
 const snap = await getDoc(doc(db, "users", mNo));
 if (!snap.exists()) { msg.style.color = "#991b1b"; msg.textContent = `users/${mNo} পাওয়া যায়নি।`; return; }
-const u = snap.data(); msg.style.color = "#166534"; msg.textContent = `সদস্য ${u.memberNo || mNo} (${u.name || "-"}) এর বর্তমান PIN: ${u.pin}`;
+const u = snap.data(); msg.style.color = "#166534"; msg.textContent = `সদস্য ${u.memberNo || mNo} (${u.name || "-"}) | Email: ${u.email || mNo + "@" + AUTH_DOMAIN} | Role: ${u.role || "member"}`;
 } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "ত্রুটি: " + (e.message || e); }
 }
 async function updateMemberPin() {
-const mNo = document.getElementById("pinMemNo").value.trim().toLowerCase(), newPin = document.getElementById("pinNewVal").value.trim(), msg = document.getElementById("pinManageMsg");
-if (!mNo || !newPin) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য নং এবং নতুন PIN দিন।"; return; }
+const mNo = document.getElementById("pinMemNo").value.trim().toLowerCase(), noteVal = document.getElementById("pinNewVal").value.trim(), msg = document.getElementById("pinManageMsg");
+if (!mNo) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য নং দিন।"; return; }
 try {
 const ref = doc(db, "users", mNo), snap = await getDoc(ref), existing = snap.exists() ? snap.data() : {}, mObj = adminState?.members?.find(x => String(x.no).toLowerCase() === mNo);
-await setDoc(ref, { memberNo: existing.memberNo || (mNo === "admin" ? "admin" : String(mNo)), name: existing.name || (mObj ? mObj.name : (mNo === "admin" ? "Admin" : "Member " + mNo)), role: existing.role || (mNo === "admin" ? "admin" : "member"), pin: newPin }, { merge: true });
-document.getElementById("pinNewVal").value = ""; msg.style.color = "#166534"; msg.textContent = `সফল! সদস্য ${mNo} এর নতুন PIN: ${newPin} সেভ হয়েছে।`;
+await setDoc(ref, { memberNo: existing.memberNo || (mNo === "admin" ? "admin" : String(mNo)), email: existing.email || `${mNo}@${AUTH_DOMAIN}`, name: existing.name || (mObj ? mObj.name : (mNo === "admin" ? "Admin" : "Member " + mNo)), role: existing.role || (mNo === "admin" ? "admin" : "member"), note: noteVal || existing.note || "" }, { merge: true });
+document.getElementById("pinNewVal").value = ""; msg.style.color = "#166534"; msg.textContent = `users/${mNo} আপডেট হয়েছে। পাসওয়ার্ড বদলাতে Firebase Auth → Users ব্যবহার করুন।`;
 } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "আপডেট ব্যর্থ: " + (e.message || e); }
 }
 function clearSelectedMonthData() {
@@ -1270,9 +1305,6 @@ downloadAllDetailsCSV, downloadAllDetailsExcel, downloadFullReportPrint
 
 buildYearOptions(2026, 10);
 loadPublicPortalStats();
-const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
-if (savedMeta) renderPortalMeta(savedMeta.notices, savedMeta.rules);
-if (token) bootApp();
 </script>
 </body>
 </html>
