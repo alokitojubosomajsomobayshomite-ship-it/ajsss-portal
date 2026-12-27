@@ -1050,6 +1050,20 @@ localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(verifyReqs));
 document.getElementById("payAmount").value = ""; document.getElementById("payTrx").value = "";
 msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত ও যাচাইকৃত হয়েছে!";
 renderMemberPayReqs(verifyReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
+  try {
+  await fetch("https://ajsss-push-worker.mridulkhan950.workers.dev/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      secret: "ajsss_alert_778899",
+      title: "AJSSS নতুন পেমেন্ট রিকোয়েস্ট",
+      body: `সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন। TrxID: ${trxId}`,
+      url: "https://alokitojubosomajsomobayshomite-ship-it.github.io/ajsss-portal/"
+    })
+  });
+} catch (e) {
+  console.warn("Push notify failed:", e);
+}
 } catch (e) { msg.style.color = "var(--red)"; msg.textContent = "❌ ব্যর্থ! রিকোয়েস্ট ক্লাউডে যুক্ত হয়নি: " + (e.message || e); }
 }
 function renderMemberPayReqs(reqs) {
