@@ -1072,19 +1072,95 @@ function downloadReceipt(reqId) {
 const year = document.getElementById("yearSelect").value;
 const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
 if (!r || r.status !== "Approved") return;
-const memberObj = lastMemberStatement?.member && String(lastMemberStatement.member.no) === String(r.memberNo) ? lastMemberStatement.member : (adminState?.members || []).find(m => String(m.no) === String(r.memberNo)) || {};
+
+const memberObj =
+(lastMemberStatement?.member && String(lastMemberStatement.member.no) === String(r.memberNo))
+? lastMemberStatement.member
+: (adminState?.members || []).find(m => String(m.no) === String(r.memberNo)) || {};
+
 const shares = Number(memberObj.shares) || 1;
 const rate = Number(lastMemberStatement?.rate || adminState?.shareRate || 2000);
-const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [Number(r.monthIdx) || 0];
+const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length
+? r.monthIndices
+: [Number(r.monthIdx) || 0];
+
 const monthLabel = monthIndices.map(i => MONTHS[i] || "").filter(Boolean).join(", ") || "-";
+const monthLabelBn = monthIndices.map(i => MONTHS_BN[i] || "").filter(Boolean).join(", ") || "-";
 const qtyMonths = Math.max(1, monthIndices.length);
 const unitPrice = shares * rate;
 const amount = Number(r.amount) || (qtyMonths * unitPrice);
 const dueAmt = Number(r.dueAmount) || 0;
 const feeAmt = Number(r.txFee) || 0;
 const totalAmt = amount + dueAmt + feeAmt;
-const fmtBdt = (n) => "৳" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const receiptHtml = `<div style="max-width:740px;margin:20px auto;border:2px solid #073b3a;border-radius:12px;padding:20px;"><h2>PAYMENT RECEIPT — ${r.id}</h2><p><b>Member:</b> ${r.memberName} (No: ${r.memberNo}) | <b>Shares:</b> ${shares}</p><p><b>Months:</b> ${monthLabel} (${year}) | <b>Method:</b> ${r.method} | <b>TrxID:</b> ${r.trxId}</p><p><b>Amount:</b> ${fmtBdt(amount)} | <b>Due:</b> ${fmtBdt(dueAmt)} | <b>Fee:</b> ${fmtBdt(feeAmt)} | <b>Total:</b> ${fmtBdt(totalAmt)}</p><p><b>Status:</b> ${r.status}</p></div>`;
+
+const fmtBdt = (n) => "৳" + Number(n || 0).toLocaleString("en-US", {
+minimumFractionDigits: 2,
+maximumFractionDigits: 2
+});
+
+const receiptHtml = `
+<div style="max-width:760px;margin:18px auto;border:2px solid #073b3a;border-radius:14px;overflow:hidden;background:#fff;">
+<div style="background:linear-gradient(125deg,#042826,#073b3a,#0f6e56);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;border-bottom:4px solid #d4af37;">
+<img src="${LOGO_SRC}" alt="Logo" style="width:62px;height:62px;border-radius:50%;border:2px solid #d4af37;background:#fff;object-fit:cover;" />
+<div style="flex:1;">
+<div style="font-size:20px;font-weight:900;">আলোকিত যুব সমাজ সমবায় সমিতি</div>
+<div style="font-size:12px;color:#d1fae5;margin-top:2px;">ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
+</div>
+<div style="text-align:right;">
+<div style="background:#fef3c7;color:#78350f;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;">APPROVED</div>
+<div style="font-size:11.5px;color:#fde68a;margin-top:4px;">${r.id}</div>
+</div>
+</div>
+
+<div style="padding:18px 20px;">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;">
+<div><b>সদস্যের নাম:</b> ${r.memberName || "-"}</div>
+<div><b>সদস্য নং:</b> ${r.memberNo}</div>
+<div><b>শেয়ার সংখ্যা:</b> ${shares} টি (প্রতি শেয়ার ${fmtBdt(rate)})</div>
+<div><b>পেমেন্ট তারিখ:</b> ${r.date || "-"}</div>
+<div><b>মাধ্যম:</b> ${r.method || "-"}</div>
+<div><b>TrxID / Ref:</b> ${r.trxId || "-"}</div>
+</div>
+
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;">
+<thead>
+<tr style="background:#073b3a;color:#fff;">
+<th style="padding:9px;text-align:left;">বিবরণ (মাস / বছর)</th>
+<th style="padding:9px;text-align:center;">মাসের সংখ্যা</th>
+<th style="padding:9px;text-align:right;">পরিমাণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="padding:9px;border-bottom:1px solid #e2e8f0;">${monthLabel} (${monthLabelBn}) — ${year}</td>
+<td style="padding:9px;border-bottom:1px solid #e2e8f0;text-align:center;">${qtyMonths}</td>
+<td style="padding:9px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtBdt(amount)}</td>
+</tr>
+<tr>
+<td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;">Due Amount</td>
+<td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:center;">-</td>
+<td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtBdt(dueAmt)}</td>
+</tr>
+<tr>
+<td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;">Transaction Fee</td>
+<td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:center;">-</td>
+<td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtBdt(feeAmt)}</td>
+</tr>
+<tr style="background:#eef7f3;font-weight:900;color:#073b3a;">
+<td style="padding:10px 9px;" colspan="2">সর্বমোট পরিশোধিত</td>
+<td style="padding:10px 9px;text-align:right;">${fmtBdt(totalAmt)}</td>
+</tr>
+</tbody>
+</table>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;font-size:12px;color:#475569;">
+<div>সিস্টেম জেনারেটেড অনুমোদিত রসিদ • অবস্থা: <b>${r.status}</b></div>
+<div style="text-align:center;border-top:1px dashed #64748b;padding-top:4px;min-width:170px;">কর্তৃপক্ষের স্বাক্ষর</div>
+</div>
+</div>
+</div>
+`;
+
 openPrintableWindow(`Member Payment Receipt - ${r.id}`, receiptHtml);
 }
 function downloadMemberStatementCSV() {
