@@ -547,8 +547,12 @@ if (d) d.textContent = "তারিখ: " + now.toLocaleDateString("en-GB", { d
 setInterval(updateClock, 1000);
 updateClock();
 window.addEventListener("error", (e) => {
+const msg = e?.message || "";
+if (/ResizeObserver|Script error/i.test(msg)) return;
 const m = document.getElementById("loginMsg");
-if (m) m.textContent = "JS Error: " + (e.message || "Unknown");
+if (m && document.getElementById("loginScreen")?.style.display !== "none") {
+m.textContent = "JS Error: " + (msg || "Unknown");
+}
 });
 </script>
 
@@ -570,6 +574,8 @@ measurementId: "G-1L3TXN5N0Q"
 
 const AUTH_DOMAIN = "ajsss.portal";
 const FCM_VAPID_KEY = "BLhpAvZABdF10yW3jP_jibtzs32WrpwdeGQ3UF1wx1uGQxwnD4J1EN3F-basdc_jbAKMh9MnYpKmDubsfNA_u3U";
+const PUSH_WORKER_URL = "https://ajsss-push-worker.mridulkhan950.workers.dev/";
+const PUSH_WORKER_SECRET = "ajsss_alert_778899";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -598,9 +604,10 @@ let autoSaveQueued = false;
 let liveYearUnsub = null;
 let lastNotifIds = new Set();
 let audioCtx = null;
+let messagingListenerBound = false;
 
 function fmt(n) { return "৳" + Math.round(Number(n)||0).toLocaleString("en-IN"); }
-function setPill(t) { document.getElementById("syncPill").textContent = t; }
+function setPill(t) { const el = document.getElementById("syncPill"); if (el) el.textContent = t; }
 function csvEscape(v) { return `"${String(v ?? "").replace(/"/g, '""')}"`; }
 function triggerDownload(filename, content, mimeType) {
 const blob = new Blob([content], { type: mimeType });
@@ -676,6 +683,22 @@ if (!("Notification" in window) || Notification.permission !== "granted") return
 try { new Notification(title, { body, icon: LOGO_SRC }); } catch (e) {}
 }
 
+async function registerServiceWorkerSafe() {
+if (!("serviceWorker" in navigator)) return null;
+const swUrl = "./firebase-messaging-sw.js?v=6";
+try {
+const existing = await navigator.serviceWorker.getRegistration("./");
+if (existing) {
+await existing.update().catch(() => {});
+return existing;
+}
+return await navigator.serviceWorker.register(swUrl, { scope: "./" });
+} catch (e) {
+console.warn("SW registration fallback:", e);
+return null;
+}
+}
+
 async function enablePushNotifications(silent = false) {
 const btn = document.getElementById("pushEnableBtn");
 if (!("Notification" in window) || !("serviceWorker" in navigator)) {
@@ -696,7 +719,12 @@ if (!silent) showInAppToast("অনুমতি দেওয়া হয়নি", "
 return;
 }
 if (btn) btn.textContent = "⏳ চালু হচ্ছে...";
-const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+const reg = await registerServiceWorkerSafe();
+if (!reg) {
+if (btn) btn.textContent = "🔔 ইন-অ্যাপ অ্যালার্ট চালু";
+if (!silent) showInAppToast("SW ফলব্যাক", "Service Worker লোড হয়নি, তবে ইন-অ্যাপ অ্যালার্ট সক্রিয় আছে।");
+return;
+}
 const messaging = getMessaging(app);
 const fcmToken = await getToken(messaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
 if (fcmToken && auth.currentUser) {
@@ -710,14 +738,17 @@ role: role || "member",
 token: fcmToken,
 updatedAt: new Date().toISOString()
 }, { merge: true });
+if (!messagingListenerBound) {
+messagingListenerBound = true;
 onMessage(messaging, (payload) => {
 showBrowserNotification(payload.notification?.title || "AJSSS আপডেট", payload.notification?.body || "নতুন আপডেট এসেছে।", "success");
 });
+}
 if (btn) btn.textContent = "✅ Push চালু আছে";
 }
 } catch (e) {
 if (btn) btn.textContent = "🔔 Push চালু করুন";
-if (!silent) showInAppToast("Push ত্রুটি", e.message || "টোকেন নেওয়া যায়নি।");
+if (!silent) showInAppToast("Push ফলব্যাক", "ইন-অ্যাপ টোস্ট ও সাউন্ড চালু আছে। (" + (e.message || "FCM ত্রুটি") + ")");
 }
 }
 
@@ -858,6 +889,8 @@ msg.textContent = "লগইন ব্যর্থ: " + (e.message || "ভুল
 
 async function doLogout() {
 clearTimeout(autoSaveTimer);
+autoSaveInFlight = false;
+autoSaveQueued = false;
 detachLiveYearListener();
 role = ""; memberNo = ""; currentUid = "";
 try { await signOut(auth); } catch (e) {}
@@ -969,7 +1002,12 @@ liveYearUnsub = onSnapshot(doc(db, "years", String(year)), (snap) => {
 const data = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
 renderMemberFromData(year, data);
 setPill("লাইভ সিংকড");
-}, (err) => { setPill("সিংক ত্রুটি"); console.error(err); });
+}, (err) => {
+setPill("সিংক ত্রুটি (লোকাল)");
+const cached = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]");
+renderMemberPayReqs(cached.filter(r => String(r.memberNo).trim() === String(memberNo).trim()));
+console.warn("Member snapshot error:", err);
+});
 }
 function getSelectedPayMonths() { return Array.from(document.querySelectorAll("#payMonthMenu input[type='checkbox']:checked")).map(b => Number(b.value)).sort((a, b) => a - b); }
 function togglePayMonthMenu() { document.getElementById("payMonthMenu").classList.toggle("open"); }
@@ -1012,6 +1050,22 @@ try {
 await setDoc(doc(db, "years", String(year)), { memberNotifications: memberCloudNotifs.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true });
 } catch (e) {}
 }
+async function notifyPushWorker(title, body, url) {
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), 6000);
+try {
+await fetch(PUSH_WORKER_URL, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+signal: ctrl.signal,
+body: JSON.stringify({ secret: PUSH_WORKER_SECRET, title, body, url })
+});
+} catch (e) {
+console.warn("Push notify skipped:", e);
+} finally {
+clearTimeout(timer);
+}
+}
 async function submitPaymentRequest() {
 const year = document.getElementById("yearSelect").value;
 const monthIndices = getSelectedPayMonths();
@@ -1050,20 +1104,11 @@ localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(verifyReqs));
 document.getElementById("payAmount").value = ""; document.getElementById("payTrx").value = "";
 msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত ও যাচাইকৃত হয়েছে!";
 renderMemberPayReqs(verifyReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
-  try {
-  await fetch("https://ajsss-push-worker.mridulkhan950.workers.dev/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      secret: "ajsss_alert_778899",
-      title: "AJSSS নতুন পেমেন্ট রিকোয়েস্ট",
-      body: `সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন। TrxID: ${trxId}`,
-      url: "https://alokitojubosomajsomobayshomite-ship-it.github.io/ajsss-portal/"
-    })
-  });
-} catch (e) {
-  console.warn("Push notify failed:", e);
-}
+await notifyPushWorker(
+"AJSSS নতুন পেমেন্ট রিকোয়েস্ট",
+`সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন। TrxID: ${trxId}`,
+`${location.origin}${location.pathname}`
+);
 } catch (e) { msg.style.color = "var(--red)"; msg.textContent = "❌ ব্যর্থ! রিকোয়েস্ট ক্লাউডে যুক্ত হয়নি: " + (e.message || e); }
 }
 function renderMemberPayReqs(reqs) {
@@ -1139,12 +1184,10 @@ const receiptHtml = `
 <div style="font-size:11px;color:#64748b;">সাল: ${year}</div>
 </div>
 </div>
-
 <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 12px;">
 <div style="font-size:14px;font-weight:800;color:#0f6e56;text-transform:uppercase;letter-spacing:0.5px;">Official Money Receipt</div>
 <div style="font-size:12px;color:#475569;">তারিখ: <b>${r.date || "-"}</b></div>
 </div>
-
 <table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px;">
 <tr>
 <td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;width:22%;font-weight:700;">সদস্যের নাম</td>
@@ -1163,7 +1206,6 @@ const receiptHtml = `
 <td colspan="3" style="padding:8px 10px;border:1px solid #cbd5e1;font-family:monospace;">${r.trxId || "-"}</td>
 </tr>
 </table>
-
 <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
 <thead>
 <tr style="background:#f1f5f9;border-top:2px solid #073b3a;border-bottom:2px solid #073b3a;">
@@ -1197,7 +1239,6 @@ const receiptHtml = `
 </tr>
 </tbody>
 </table>
-
 <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;padding-top:10px;font-size:12px;color:#475569;">
 <div>
 <div>অবস্থা: <b style="color:#15803d;">${r.status}</b></div>
@@ -1236,9 +1277,18 @@ if (autoSaveInFlight) return;
 adminState = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
 document.getElementById("shareRate").value = adminState.shareRate; document.getElementById("savingsRate").value = adminState.shareRate;
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(adminState.paymentRequests || []));
+localStorage.setItem(`ajsss_cloud_backup_${year}`, JSON.stringify({ savedAt: new Date().toISOString(), data: adminState }));
 renderPortalMeta(adminState.notices, adminState.rules); saveAndRenderPortalStats(adminState.members);
 setPill("লাইভ সিংকড"); renderAdminAll();
-}, (err) => { setPill("সিংক ত্রুটি"); console.error(err); });
+}, (err) => {
+setPill("সিংক ত্রুটি (লোকাল)");
+const backup = JSON.parse(localStorage.getItem(`ajsss_cloud_backup_${year}`) || "null");
+if (backup?.data && !adminState) {
+adminState = normalizeState(backup.data);
+renderAdminAll();
+}
+console.warn("Admin snapshot error:", err);
+});
 }
 async function adminLoad() {
 const year = document.getElementById("yearSelect").value; setPill("লোড হচ্ছে...");
@@ -1247,6 +1297,7 @@ const snap = await getDoc(doc(db, "years", String(year)));
 adminState = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
 document.getElementById("shareRate").value = adminState.shareRate; document.getElementById("savingsRate").value = adminState.shareRate;
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(adminState.paymentRequests || []));
+localStorage.setItem(`ajsss_cloud_backup_${year}`, JSON.stringify({ savedAt: new Date().toISOString(), data: adminState }));
 renderPortalMeta(adminState.notices, adminState.rules); saveAndRenderPortalStats(adminState.members);
 setPill("সিংকড (Firebase)"); renderAdminAll();
 } catch (e) { setPill("লোড ব্যর্থ"); showInAppToast("লোড ব্যর্থ", e.message || e); }
@@ -1256,6 +1307,7 @@ if (!adminState) return;
 const year = document.getElementById("yearSelect").value;
 adminState.shareRate = Number(document.getElementById("shareRate").value) || 2000;
 setPill("সেভ হচ্ছে...");
+autoSaveInFlight = true;
 try {
 await setDoc(doc(db, "years", String(year)), {
 members: adminState.members, records: adminState.records,
@@ -1266,16 +1318,21 @@ notices: adminState.notices || [], rules: adminState.rules || [], updatedAt: new
 }, { merge: true });
 localStorage.setItem(`ajsss_cloud_backup_${year}`, JSON.stringify({ savedAt: new Date().toISOString(), data: adminState }));
 setPill("সেভ হয়েছে (Firebase)");
-} catch (e) { setPill("সেভ ব্যর্থ"); showInAppToast("সেভ ব্যর্থ", e.message || e); }
+} catch (e) {
+localStorage.setItem(`ajsss_cloud_backup_${year}`, JSON.stringify({ savedAt: new Date().toISOString(), data: adminState }));
+setPill("সেভ ব্যর্থ (লোকাল সেভড)");
+showInAppToast("সেভ ব্যর্থ", e.message || e);
+} finally {
+autoSaveInFlight = false;
+}
 }
 function scheduleAutoSave(delayMs = 1500) {
 if (role !== "admin" || !adminState) return;
 setPill("অটো-সেভ অপেক্ষমাণ..."); clearTimeout(autoSaveTimer);
 autoSaveTimer = setTimeout(async () => {
 if (autoSaveInFlight) { autoSaveQueued = true; return; }
-autoSaveInFlight = true;
-try { await adminSave(); setPill("অটো-সেভড (Firebase)"); }
-finally { autoSaveInFlight = false; if (autoSaveQueued) { autoSaveQueued = false; scheduleAutoSave(500); } }
+await adminSave();
+if (autoSaveQueued) { autoSaveQueued = false; scheduleAutoSave(500); }
 }, delayMs);
 }
 
@@ -1300,13 +1357,7 @@ const newUid = cred.user.uid;
 await signOut(secondaryAuth);
 
 await setDoc(doc(db, "users", String(no)), {
-memberNo: String(no),
-email,
-name,
-phone,
-uid: newUid,
-role: "member",
-createdAt: new Date().toISOString()
+memberNo: String(no), email, name, phone, uid: newUid, role: "member", createdAt: new Date().toISOString()
 }, { merge: true });
 
 adminState.members.push({ no, name, phone, shares, status: "Due" });
@@ -1511,6 +1562,14 @@ renderAdminSavings, renderAdminMonthly, renderAdminIE,
 addIncome, addExpense, removeIEItem,
 addNotice, delNotice, saveNoticesAndRules,
 downloadAllDetailsCSV, downloadAllDetailsExcel, downloadFullReportPrint
+});
+
+window.addEventListener("online", () => {
+if (role === "admin") { setPill("অনলাইন — সিংক হচ্ছে..."); startAdminLiveSync(); }
+else if (role === "member") { setPill("অনলাইন — সিংক হচ্ছে..."); startMemberLiveSync(); }
+});
+window.addEventListener("offline", () => {
+setPill("অফলাইন (লোকাল মোড)");
 });
 
 buildYearOptions(2026, 10);
