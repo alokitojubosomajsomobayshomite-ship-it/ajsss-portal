@@ -7,24 +7,39 @@ firebase.initializeApp({
   projectId: "ajsss-portal",
   storageBucket: "ajsss-portal.firebasestorage.app",
   messagingSenderId: "613165143254",
-  appId: "1:613165143254:web:4d99670144960c61e1a577"
+  appId: "1:613165143254:web:4d99670144960c61e1a577",
+  measurementId: "G-1L3TXN5N0Q"
 });
 
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "AJSSS আপডেট";
-  const options = {
-    body: payload.notification?.body || "নতুন পেমেন্ট বা নোটিশ আপডেট এসেছে।",
-    icon: "logo.png",
-    badge: "logo.png",
-    data: { url: payload.data?.url || "./" }
-  };
-  self.registration.showNotification(title, options);
+  const n = payload?.notification || {};
+  const d = payload?.data || {};
+  const title = n.title || d.title || "AJSSS নতুন আপডেট";
+  const body = n.body || d.body || "নতুন পেমেন্ট বা নোটিফিকেশন এসেছে।";
+  const url = d.url || "./";
+
+  self.registration.showNotification(title, {
+    body,
+    icon: "./logo.png",
+    badge: "./logo.png",
+    data: { url }
+  });
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetUrl = event.notification?.data?.url || "./";
-  event.waitUntil(clients.openWindow(targetUrl));
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.includes(self.location.origin) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+    })
+  );
 });
