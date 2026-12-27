@@ -440,8 +440,8 @@ body { background: #fff; }
 <div class="add-box" style="background:#fef9c3;border:1px solid #eab308;">
 <input id="pinMemNo" type="text" placeholder="সদস্য নং (যেমন: 101)" />
 <button type="button" class="btn-teal" onclick="viewMemberPin()">🔍 তথ্য দেখুন</button>
-<input id="pinNewVal" type="password" placeholder="নতুন পাসওয়ার্ড / PIN (৪+ ডিজিট বা ৬+ অক্ষর)" />
-<button type="button" class="btn-primary" onclick="resetMemberPassword()">🔑 পাসওয়ার্ড বদলান</button>
+<input id="pinNewVal" type="password" placeholder="পুরনো সদস্যের পাসওয়ার্ড Console থেকে বদলান" />
+<button type="button" class="btn-primary" onclick="resetMemberPassword()">ℹ️ পাসওয়ার্ড নির্দেশনা</button>
 </div>
 <div class="msg" id="pinManageMsg" style="margin-bottom:8px;color:#0a4d3c;text-align:left;"></div>
 
@@ -554,10 +554,9 @@ if (m) m.textContent = "JS Error: " + (e.message || "Unknown");
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
 
 const firebaseConfig = {
 apiKey: "AIzaSyDxZU7dKw__Xv_Ts0JDMXGtlwBbYuCS2Ws",
@@ -575,9 +574,8 @@ const FCM_VAPID_KEY = "BLhpAvZABdF10yW3jP_jibtzs32WrpwdeGQ3UF1wx1uGQxwnD4J1EN3F-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const functions = getFunctions(app); // প্রয়োজনে রিজিয়ন দিন: getFunctions(app, "us-central1")
-const callAdminCreateMemberAuth = httpsCallable(functions, "adminCreateMemberAuth");
-const callAdminSetMemberPassword = httpsCallable(functions, "adminSetMemberPassword");
+const secondaryApp = initializeApp(firebaseConfig, "secondary");
+const secondaryAuth = getAuth(secondaryApp);
 
 const LOGO_SRC = "logo.png";
 const DEFAULT_MEMBERS = [
@@ -1169,22 +1167,26 @@ if (adminState.members.some(m => Number(m.no) === no)) { msg.style.color = "#991
 
 msg.style.color = "#0f6e56";
 msg.textContent = "Auth অ্যাকাউন্ট তৈরি ও ডাটা সেভ হচ্ছে...";
+const email = `${no}@${AUTH_DOMAIN}`;
 try {
-await callAdminCreateMemberAuth({
-memberNo: String(no),
-name,
-password: toAuthPassword(rawPin)
-});
+const cred = await createUserWithEmailAndPassword(secondaryAuth, email, toAuthPassword(rawPin));
+const newUid = cred.user.uid;
+await signOut(secondaryAuth);
+
 await setDoc(doc(db, "users", String(no)), {
 memberNo: String(no),
-email: `${no}@${AUTH_DOMAIN}`,
+email,
 name,
 phone,
-role: "member"
+uid: newUid,
+role: "member",
+createdAt: new Date().toISOString()
 }, { merge: true });
+
 adminState.members.push({ no, name, phone, shares, status: "Due" });
 if (phone) setMemberPhone(no, phone);
 adminState.records[String(no)] = { prevYear: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
+
 document.getElementById("newMemNo").value = "";
 document.getElementById("newMemName").value = "";
 document.getElementById("newMemPhone").value = "";
@@ -1193,10 +1195,15 @@ saveAndRenderPortalStats(adminState.members);
 renderAdminAll();
 await adminSave();
 msg.style.color = "#166534";
-msg.textContent = `সদস্য ${no} (${no}@${AUTH_DOMAIN}) সফলভাবে তৈরি ও সেভ হয়েছে।`;
+msg.textContent = `সদস্য ${no} (${email}) সফলভাবে তৈরি ও সেভ হয়েছে!`;
 } catch (e) {
+if (e.code === "auth/email-already-in-use") {
+msg.style.color = "#991b1b";
+msg.textContent = `এই সদস্যের Auth অ্যাকাউন্ট (${email}) ইতিমধ্যে তৈরি আছে।`;
+} else {
 msg.style.color = "#991b1b";
 msg.textContent = "ব্যর্থ: " + (e.message || e);
+}
 }
 }
 
@@ -1212,28 +1219,10 @@ const u = snap.data(); msg.style.color = "#166534"; msg.textContent = `সদস
 
 async function resetMemberPassword() {
 const mNo = document.getElementById("pinMemNo").value.trim().toLowerCase();
-const rawNewPass = document.getElementById("pinNewVal").value.trim();
 const msg = document.getElementById("pinManageMsg");
 if (!mNo) { msg.style.color = "#991b1b"; msg.textContent = "সদস্য নং লিখুন।"; return; }
-if (!rawNewPass || rawNewPass.length < 4) { msg.style.color = "#991b1b"; msg.textContent = "নতুন পাসওয়ার্ড (অন্তত ৪ ডিজিট PIN বা ৬ অক্ষর) দিন।"; return; }
-msg.style.color = "#0f6e56";
-msg.textContent = "পাসওয়ার্ড আপডেট হচ্ছে...";
-try {
-await callAdminSetMemberPassword({
-memberNo: mNo,
-newPassword: toAuthPassword(rawNewPass)
-});
-await setDoc(doc(db, "users", mNo), {
-email: `${mNo}@${AUTH_DOMAIN}`,
-passwordUpdatedAt: new Date().toISOString()
-}, { merge: true });
-document.getElementById("pinNewVal").value = "";
-msg.style.color = "#166534";
-msg.textContent = `সদস্য ${mNo}-এর Auth পাসওয়ার্ড সফলভাবে বদলানো হয়েছে।`;
-} catch (e) {
-msg.style.color = "#991b1b";
-msg.textContent = "পাসওয়ার্ড বদলানো যায়নি: " + (e.message || e);
-}
+msg.style.color = "#78350f";
+msg.textContent = `পুরনো সদস্যের পাসওয়ার্ড বদলাতে Firebase Console → Authentication → Users → ${mNo}@${AUTH_DOMAIN} ব্যবহার করুন।`;
 }
 
 function clearSelectedMonthData() {
