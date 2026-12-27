@@ -986,7 +986,8 @@ lastLoginAt: new Date().toISOString()
 msg.textContent = "";
 bootApp();
 } catch (e) {
-msg.textContent = "লগইন ব্যর্থ: " + (e.message || "ভুল তথ্য বা Auth ইউজার নেই।");
+const code = e?.code ? ` (${e.code})` : "";
+msg.textContent = "লগইন ব্যর্থ" + code + ": " + (e.message || "ভুল তথ্য বা Auth ইউজার নেই।");
 }
 }
 
@@ -997,8 +998,8 @@ autoSaveQueued = false;
 detachLiveYearListener();
 role = ""; memberNo = ""; currentUid = "";
 try { await signOut(auth); } catch (e) {}
-document.getElementById("appWrap").style.display = "none";
-document.getElementById("loginScreen").style.display = "block";
+try { sessionStorage.removeItem("ajsss_year"); } catch (e) {}
+window.location.replace(window.location.origin + window.location.pathname);
 }
 
 function bootApp() {
