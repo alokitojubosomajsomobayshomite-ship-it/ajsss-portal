@@ -1355,7 +1355,46 @@ function setMemberPhone(mNo, phone) { const savedPhones = JSON.parse(localStorag
 function editMemberPhone(mNo) { const entered = prompt(`সদস্য নং ${mNo} এর নতুন WhatsApp নম্বর লিখুন:`, getMemberPhone(mNo) || ""); if (entered === null) return; setMemberPhone(mNo, entered.trim()); const m = adminState.members.find(x => String(x.no) === String(mNo)); if (m) m.phone = entered.trim(); setPill("অসংরক্ষিত পরিবর্তন"); renderAdminMonthly(); renderAdminApprovals(); scheduleAutoSave(800); }
 function editMemberInfo(mNo) { const m = adminState.members.find(x => String(x.no) === String(mNo)); if (!m) return; const newName = prompt(`সদস্য নং ${mNo} এর নতুন নাম:`, m.name || ""); if (!newName || !newName.trim()) return; const newShares = Number(prompt(`শেয়ার সংখ্যা:`, String(m.shares || 1))); if (!Number.isFinite(newShares) || newShares < 1) return; m.name = newName.trim(); m.shares = newShares; setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800); }
 function toBnDigits(val) { const map = {"0":"০","1":"১","2":"২","3":"৩","4":"৪","5":"৫","6":"৬","7":"৭","8":"৮","9":"৯"}; return String(val ?? "").replace(/[0-9]/g, d => map[d] || d); }
-function sendWhatsAppForReq(reqId) { const year = document.getElementById("yearSelect").value; const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId); if (!r) return; let phone = getMemberPhone(r.memberNo) || r.phone || ""; if (!phone) { phone = prompt(`সদস্য ${r.memberNo} এর WhatsApp নম্বর:`, "") || ""; if (!phone.trim()) return; setMemberPhone(r.memberNo, phone.trim()); } const intlPhone = normalizeIntlPhone(phone); const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx]; const msg = `🌿 আলোকিত যুব সমাজ সমবায় সমিতি\nসম্মানিত ${r.memberName} (নং: ${toBnDigits(r.memberNo)}),\n💰 পরিমাণ: ৳${toBnDigits(Math.round(Number(r.amount)||0))}\n📅 মাস: ${targetMonths.map(i => MONTHS_BN[i] || MONTHS[i]).join(", ")} ${toBnDigits(year)}\n💳 মাধ্যম: ${r.method}\n🔖 TrxID: ${r.trxId}`; window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); }
+function sendWhatsAppForReq(reqId) {
+const year = document.getElementById("yearSelect").value;
+const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
+if (!r) return;
+let phone = getMemberPhone(r.memberNo) || r.phone || "";
+if (!phone) {
+phone = prompt(`সদস্য ${r.memberNo} এর WhatsApp নম্বর:`, "") || "";
+if (!phone.trim()) return;
+setMemberPhone(r.memberNo, phone.trim());
+}
+const intlPhone = normalizeIntlPhone(phone);
+const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx];
+const monthText = targetMonths.map(i => MONTHS_BN[i] || MONTHS[i]).join(", ");
+const statusText = (r.status || "PENDING").toUpperCase();
+const receiptUrl = `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}`;
+const amountText = toBnDigits(Math.round(Number(r.amount) || 0).toLocaleString("en-IN"));
+const msg = [
+"🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*",
+"📞 ০১৩৫১৩৩৬৩৭৪",
+"📍 ভোজেশ্বর, নড়িয়া, শরীয়তপুর",
+"━━━━━━━━━━━━━━━━━━",
+"",
+`সম্মানিত *${r.memberName}* (সদস্য নং: ${toBnDigits(r.memberNo)}), আসসালামু আলাইকুম।`,
+"",
+"আপনার সঞ্চয় জমা সফলভাবে অনুমোদিত হয়েছে।",
+"",
+`💰 *পরিমাণ:* ৳${amountText}`,
+`📅 *মাস:* ${monthText} ${toBnDigits(year)}`,
+`💳 *মাধ্যম:* ${r.method || "-"}`,
+`🔖 *TrxID:* ${r.trxId || "-"}`,
+`✅ *স্ট্যাটাস:* ${statusText}`,
+"",
+`🧾 *ডিজিটাল রসিদ:* ${receiptUrl}`,
+"",
+"━━━━━━━━━━━━━━━━━━",
+"আপনার সহযোগিতার জন্য আন্তরিক ধন্যবাদ।",
+"*আমাদের সঞ্চয়, আমাদের ভবিষ্যৎ।* 🌱"
+].join("\n");
+window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+}
 async function approvePayment(reqId, decision) {
 if (!adminState) return;
 const year = document.getElementById("yearSelect").value, list = Array.isArray(adminState.paymentRequests) ? adminState.paymentRequests : [], r = list.find(x => x.id === reqId); if (!r) return;
@@ -1390,7 +1429,8 @@ return { rows, totalPrev, totalCur, ie };
 function renderAdminAll() {
 if (!adminState) return;
 const { rows, totalPrev, totalCur, ie } = computeAdminTotals(), pendingCount = (adminState.paymentRequests||[]).filter(r => r.status === "Pending").length;
-document.getElementById("adminKpis").innerHTML = `<div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div><div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(totalPrev)}</div></div><div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div><div class="kpi"><div class="lbl">মোট ব্যয়</div><div class="val">${fmt(ie.totalExpense)}</div></div><div class="kpi"><div class="lbl">নিট স্থিতি</div><div class="val">${fmt(ie.net)}</div></div><div class="kpi"><div class="lbl">অপেক্ষমাণ অনুমোদন</div><div class="val">${pendingCount} টি</div></div>`;
+const totalShares = adminState.members.reduce((s, m) => s + (Number(m.shares) || 0), 0);
+document.getElementById("adminKpis").innerHTML = `<div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div><div class="kpi"><div class="lbl">মোট শেয়ার</div><div class="val">${totalShares} টি</div></div><div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(totalPrev)}</div></div><div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div><div class="kpi"><div class="lbl">মোট ব্যয়</div><div class="val">${fmt(ie.totalExpense)}</div></div><div class="kpi"><div class="lbl">নিট স্থিতি</div><div class="val">${fmt(ie.net)}</div></div><div class="kpi"><div class="lbl">অপেক্ষমাণ অনুমোদন</div><div class="val">${pendingCount} টি</div></div>`;
 saveAndRenderPortalStats(adminState.members); renderAdminNotifications(); renderAdminSavings(); renderAdminMonthly(); renderAdminApprovals(); renderAdminIE();
 document.getElementById("adminYearlyBody").innerHTML = rows.map(r => `<tr><td>${r.m.no}</td><td class="name-col">${r.m.name}</td><td>${r.m.shares}</td><td class="num">${fmt(r.prev)}</td><td class="num">${fmt(r.cur)}</td><td class="num">${fmt(r.dividend)}</td><td class="num"><b>${fmt(r.grand)}</b></td></tr>`).join("");
 document.getElementById("adminNoticeList").innerHTML = (adminState.notices||[]).map((n,i)=>`<div class="ie-item"><span>${n.text} (${n.date})</span><button class="del-btn" onclick="delNotice(${i})">মুছুন</button></div>`).join("");
