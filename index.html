@@ -1047,16 +1047,20 @@ const months = rec.months || [];
 const curTotal = months.reduce((s, x) => s + (x && x.status === "Paid" ? m.shares * rate : 0), 0);
 const prevTotal = Number(rec.prevYear) || 0;
 const prevDividend = Number(rec.prevDividend) || 0;
+const memberBase = Math.max(0, prevTotal + curTotal);
+
 let totalBase = 0;
 data.members.forEach(mem => {
 const rk = Object.prototype.hasOwnProperty.call(data.records, mem.no) ? mem.no : String(mem.no);
 const r = data.records[rk];
 if (!r) return;
-totalBase += (Number(r.prevYear)||0) + (r.months||[]).filter(md => md && md.status === "Paid").length * (Number(mem.shares)||0) * rate;
+const mBase = Math.max(0, (Number(r.prevYear) || 0) + (r.months || []).filter(md => md && md.status === "Paid").length * (Number(mem.shares) || 0) * rate);
+totalBase += mBase;
 });
-// ভর্তি ফি লভ্যাংশে অন্তর্ভুক্ত নয় (শুধু অতিরিক্ত আয় থেকে চলতি লভ্যাংশ)
+
+// ভর্তি ফি লভ্যাংশে অন্তর্ভুক্ত নয় (শুধু অতিরিক্ত আয় থেকে চলতি লভ্যাংশ, এবং জমা না থাকলে 0)
 const divPool = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0);
-const curDividend = totalBase > 0 ? ((prevTotal + curTotal) / totalBase) * divPool : 0;
+const curDividend = (memberBase > 0 && totalBase > 0) ? (memberBase / totalBase) * divPool : 0;
 const grandTotal = prevTotal + prevDividend + curTotal + curDividend;
 lastMemberStatement = { year, member: m, rec, rate, months, curTotal, prevTotal, prevDividend, curDividend, grandTotal };
 document.getElementById("memberBannerTitle").textContent = `সদস্য হিসাব বিবরণী — ${m.name} (নং: ${m.no || memberNo})`;
@@ -1579,12 +1583,26 @@ nextState.members = adminState.members.map(m => ({ ...m }));
 nextState.shareRate = rate;
 nextState.admissionFee = 0;
 
-rows.forEach(r => {
+// শুধু যাদের জমা (base > 0) আছে তাদের বিগত লভ্যাংশ পুল রাউন্ডিং-লস ছাড়া ক্যারিওভার হবে
+const targetPrevDivPool = Math.round(
+rows.reduce((s, r) => s + (r.base > 0 ? (Number(r.prevDividend) || 0) + (Number(r.dividend) || 0) : 0), 0)
+);
+const divValues = rows.map(r => (r.base > 0 ? Math.round((Number(r.prevDividend) || 0) + (Number(r.dividend) || 0)) : 0));
+const sumDivValues = divValues.reduce((s, v) => s + v, 0);
+const diff = targetPrevDivPool - sumDivValues;
+if (diff !== 0) {
+const firstEligibleIdx = rows.findIndex(r => r.base > 0);
+if (firstEligibleIdx !== -1) {
+divValues[firstEligibleIdx] = Math.max(0, divValues[firstEligibleIdx] + diff);
+}
+}
+
+rows.forEach((r, idx) => {
 const key = String(r.m.no);
 const existingMonths = nextState.records?.[key]?.months || Array.from({ length: 12 }, () => ({ date: "", method: "", status: "Due", remark: "" }));
 nextState.records[key] = {
-prevYear: Math.round((Number(r.prev) || 0) + (Number(r.cur) || 0)),
-prevDividend: Math.round((Number(r.prevDividend) || 0) + (Number(r.dividend) || 0)),
+prevYear: r.base > 0 ? Math.round(r.base) : 0,
+prevDividend: r.base > 0 ? divValues[idx] : 0,
 months: existingMonths
 };
 });
@@ -1841,19 +1859,36 @@ const net = totalIncome - totalExpense;
 return { monthly, totalMemberCollection, totalExtraIncome, admissionFee, totalIncome, totalExpense, net };
 }
 function computeAdminTotals() {
-const rate = Number(document.getElementById("shareRate").value) || 2000, ie = computeMonthlyIE();
+const rate = Number(document.getElementById("shareRate").value) || 2000;
+const ie = computeMonthlyIE();
 let totalPrev = 0, totalPrevDiv = 0, totalCur = 0;
+
 const rows = adminState.members.map(m => {
-const rec = getRec(m.no), prev = Number(rec.prevYear)||0, prevDividend = Number(rec.prevDividend)||0;
-const cur = rec.months.filter(md => md.status === "Paid").length * m.shares * rate;
-totalPrev += prev; totalPrevDiv += prevDividend; totalCur += cur;
-return { m, rec, prev, prevDividend, cur, base: prev+cur };
+const rec = getRec(m.no);
+const prev = Number(rec.prevYear) || 0;
+const prevDividend = Number(rec.prevDividend) || 0;
+const cur = (rec.months || []).filter(md => md && md.status === "Paid").length * (Number(m.shares) || 0) * rate;
+const base = Math.max(0, prev + cur);
+
+totalPrev += prev;
+totalPrevDiv += prevDividend;
+totalCur += cur;
+return { m, rec, prev, prevDividend, cur, base };
 });
-const totalBase = totalPrev + totalCur;
-// ভর্তি ফি লভ্যাংশে অন্তর্ভুক্ত নয়
-const divPool = ie.totalExtraIncome;
-rows.forEach(r => { r.dividend = totalBase>0?(r.base/totalBase)*divPool:0; r.grand = r.base + r.prevDividend + r.dividend; });
-return { rows, totalPrev, totalPrevDiv, totalCur, ie };
+
+// শুধু যাদের জমা (prev + cur) > 0 তারাই লভ্যাংশ পুলের যোগ্য
+const eligibleBase = rows.reduce((s, r) => s + (r.base > 0 ? r.base : 0), 0);
+const divPool = Math.max(0, Number(ie.totalExtraIncome) || 0);
+
+rows.forEach(r => {
+if (r.base <= 0 || eligibleBase <= 0 || divPool <= 0) {
+r.dividend = 0;
+} else {
+r.dividend = (r.base / eligibleBase) * divPool;
+}
+r.grand = r.base + r.prevDividend + r.dividend;
+});
+return { rows, totalPrev, totalPrevDiv, totalCur, ie, eligibleBase };
 }
 function renderAdminAll() {
 if (!adminState) return;
