@@ -1231,15 +1231,15 @@ fitText(r.date || "-", 1095, 422, 220, 24, 18, "center", "800");
 fitText(monthLabel, 1095, 505, 220, 22, 15, "center", "800");
 fitText(r.method || "-", 1095, 588, 220, 24, 18, "center", "800");
 
-// সদস্য নম্বর ও শেয়ার (লেবেলের সাথে সমান লাইনে)
-fitText(toBnDigits(r.memberNo), 255, 624, 170, 28, 20, "left", "800");
-fitText(`${toBnDigits(shares)} টি`, 575, 624, 150, 28, 20, "left", "800");
+// সদস্য নম্বর ও শেয়ার (লেবেলের ঠিক ডানে/সমান লাইনে)
+fitText(toBnDigits(r.memberNo), 255, 598, 170, 28, 20, "left", "800");
+fitText(`${toBnDigits(shares)} টি`, 575, 598, 150, 28, 20, "left", "800");
 
-// টেবিলের সারি (অটো-ফিট যাতে কেটে না যায়)
-fitText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`, 55, 825, 565, 23, 15, "left", "700");
-fitText(toBnDigits(qtyMonths), 680, 825, 130, 25, 18, "center", "800");
-fitText(`৳${fmtBnNum(rate)}`, 895, 825, 175, 25, 18, "center", "800");
-fitText(`৳${fmtBnNum(amount)}`, 1185, 825, 155, 25, 18, "right", "900", "#073b3a");
+// টেবিলের সারি (বক্সের মাঝখানে)
+fitText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`, 55, 808, 565, 22, 15, "left", "700");
+fitText(toBnDigits(qtyMonths), 680, 808, 130, 25, 18, "center", "800");
+fitText(`৳${fmtBnNum(rate)}`, 895, 808, 175, 25, 18, "center", "800");
+fitText(`৳${fmtBnNum(amount)}`, 1185, 808, 155, 25, 18, "right", "900", "#073b3a");
 
 // বকেয়া / ফি / সর্বমোট
 fitText(`৳${fmtBnNum(dueAmt)}`, 1185, 935, 220, 25, 18, "right", "800");
