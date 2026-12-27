@@ -1202,59 +1202,58 @@ ctx.lineWidth = 6;
 ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 }
 
-ctx.fillStyle = "#0f172a";
+const fitText = (text, x, y, maxW, startSize, minSize = 15, align = "left", weight = "700", color = "#0f172a") => {
+ctx.save();
+ctx.textAlign = align;
 ctx.textBaseline = "middle";
+ctx.fillStyle = color;
+let size = startSize;
+let str = String(text ?? "");
+while (size > minSize) {
+ctx.font = `${weight} ${size}px 'Segoe UI', Arial, sans-serif`;
+if (ctx.measureText(str).width <= maxW) break;
+size -= 1;
+}
+ctx.font = `${weight} ${size}px 'Segoe UI', Arial, sans-serif`;
+if (ctx.measureText(str).width > maxW) {
+while (str.length > 1 && ctx.measureText(str + "…").width > maxW) str = str.slice(0, -1);
+str = str + "…";
+}
+ctx.fillText(str, x, y);
+ctx.restore();
+};
 
-// সদস্যের নাম (নীল বক্সের ভেতরে)
-ctx.textAlign = "left";
-ctx.font = "700 32px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(String(r.memberName || "-").slice(0, 28), 55, 515);
+// সদস্যের নাম
+fitText(r.memberName || "-", 58, 515, 570, 34, 22, "left", "800");
 
 // ডান পাশের ৩টি বক্স
-ctx.textAlign = "center";
-ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(r.date || "-", 1095, 422);
-ctx.font = "700 19px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(monthLabel.slice(0, 24), 1095, 505);
-ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(r.method || "-", 1095, 588);
+fitText(r.date || "-", 1095, 422, 220, 24, 18, "center", "800");
+fitText(monthLabel, 1095, 505, 220, 22, 15, "center", "800");
+fitText(r.method || "-", 1095, 588, 220, 24, 18, "center", "800");
 
-// সদস্য নম্বর ও শেয়ার
-ctx.textAlign = "left";
-ctx.font = "700 28px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(toBnDigits(r.memberNo), 245, 636);
-ctx.fillText(`${toBnDigits(shares)} টি`, 565, 636);
+// সদস্য নম্বর ও শেয়ার (লেবেলের সাথে সমান লাইনে)
+fitText(toBnDigits(r.memberNo), 255, 624, 170, 28, 20, "left", "800");
+fitText(`${toBnDigits(shares)} টি`, 575, 624, 150, 28, 20, "left", "800");
 
-// টেবিলের সারি
-ctx.font = "700 23px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`.slice(0, 38), 55, 825);
-ctx.textAlign = "center";
-ctx.fillText(toBnDigits(qtyMonths), 680, 825);
-ctx.fillText(`৳${fmtBnNum(rate)}`, 895, 825);
-ctx.textAlign = "right";
-ctx.fillStyle = "#073b3a";
-ctx.font = "800 24px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(`৳${fmtBnNum(amount)}`, 1185, 825);
+// টেবিলের সারি (অটো-ফিট যাতে কেটে না যায়)
+fitText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`, 55, 825, 565, 23, 15, "left", "700");
+fitText(toBnDigits(qtyMonths), 680, 825, 130, 25, 18, "center", "800");
+fitText(`৳${fmtBnNum(rate)}`, 895, 825, 175, 25, 18, "center", "800");
+fitText(`৳${fmtBnNum(amount)}`, 1185, 825, 155, 25, 18, "right", "900", "#073b3a");
 
 // বকেয়া / ফি / সর্বমোট
-ctx.fillStyle = "#0f172a";
-ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(`৳${fmtBnNum(dueAmt)}`, 1185, 935);
-ctx.fillText(`৳${fmtBnNum(feeAmt)}`, 1185, 1008);
-ctx.font = "800 28px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(`৳${fmtBnNum(totalAmt)}`, 1185, 1082);
+fitText(`৳${fmtBnNum(dueAmt)}`, 1185, 935, 220, 25, 18, "right", "800");
+fitText(`৳${fmtBnNum(feeAmt)}`, 1185, 1008, 220, 25, 18, "right", "800");
+fitText(`৳${fmtBnNum(totalAmt)}`, 1185, 1082, 220, 29, 20, "right", "900");
 
 // পেমেন্ট মাধ্যম ব্যাজ
-ctx.textAlign = "left";
 drawRoundedRect(ctx, 52, 1046, 175, 54, 12);
 ctx.fillStyle = "#e0f2fe";
 ctx.fill();
 ctx.lineWidth = 2.5;
 ctx.strokeStyle = "#0284c7";
 ctx.stroke();
-ctx.fillStyle = "#0c4a6e";
-ctx.font = "800 24px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(r.method || "-", 76, 1074);
+fitText(r.method || "-", 139, 1074, 155, 24, 17, "center", "800", "#0c4a6e");
 
 // পেমেন্টের অবস্থা ব্যাজ
 drawRoundedRect(ctx, 52, 1222, 200, 56, 28);
@@ -1263,19 +1262,16 @@ ctx.fill();
 ctx.lineWidth = 2.5;
 ctx.strokeStyle = "#16a34a";
 ctx.stroke();
-ctx.fillStyle = "#14532d";
-ctx.font = "800 24px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(`✓ ${statusBn}`, 80, 1251);
+fitText(`✓ ${statusBn}`, 152, 1251, 175, 24, 17, "center", "800", "#14532d");
 
 // নোট / TrxID
-ctx.fillStyle = "#0f172a";
-ctx.font = "700 23px 'Segoe UI', Arial, sans-serif";
-ctx.fillText(`রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}`, 175, 1435);
+fitText(`রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}`, 175, 1435, 980, 24, 17, "left", "700");
 
-// স্বাক্ষর
+// স্বাক্ষর ও ক্যাপশন
 if (sig) {
-ctx.drawImage(sig, 910, 1455, 220, 85);
+ctx.drawImage(sig, 910, 1445, 220, 80);
 }
+fitText("অনুমোদিত স্বাক্ষর", 1020, 1565, 260, 22, 16, "center", "800");
 
 const dataUrl = canvas.toDataURL("image/png");
 const link = document.createElement("a");
