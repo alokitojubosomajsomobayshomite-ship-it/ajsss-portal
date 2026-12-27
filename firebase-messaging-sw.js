@@ -1,41 +1,48 @@
-importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js");
-
-firebase.initializeApp({
-  apiKey: "AIzaSyDxZU70w_Xv_TSoDXNO1leBDYUC5ZWs",
-  authDomain: "ajsss-portal.firebaseapp.com",
-  projectId: "ajsss-portal",
-  storageBucket: "ajsss-portal.firebasestorage.app",
-  messagingSenderId: "613163143254",
-  appId: "1:613163143254:web:4d99670144960c61e1a377",
-  measurementId: "G-1L3TXN3NQQ"
+/* eslint-disable no-undef */
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
 });
 
-const messaging = firebase.messaging();
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
 
-messaging.onBackgroundMessage((payload) => {
-  const n = payload?.notification || {};
-  const d = payload?.data || {};
-  const title = n.title || d.title || "AJSSS নতুন বার্তা";
-  const body = n.body || d.body || "নতুন পেমেন্ট রিকোয়েস্ট এসেছে।";
-  const url = d.url || "/ajsss-portal/";
+self.addEventListener("push", (event) => {
+  let title = "AJSSS আপডেট";
+  let body = "নতুন পেমেন্ট আপডেট এসেছে।";
+  let url = "./";
 
-  self.registration.showNotification(title, {
-    body,
-    icon: "./logo.png",
-    badge: "./logo.png",
-    data: { url }
-  });
+  if (event.data) {
+    try {
+      const data = event.data.json();
+      title = data?.notification?.title || data?.data?.title || data?.title || title;
+      body = data?.notification?.body || data?.data?.body || data?.body || body;
+      url = data?.fcmOptions?.link || data?.data?.url || data?.url || url;
+    } catch (_) {
+      body = event.data.text() || body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "./logo.png",
+      badge: "./logo.png",
+      data: { url },
+      tag: "ajsss-push"
+    })
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || "/ajsss-portal/";
+  const targetUrl = event.notification?.data?.url || "./";
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && "focus" in client) {
+        if ("focus" in client) {
+          client.navigate?.(targetUrl);
           return client.focus();
         }
       }
