@@ -585,6 +585,7 @@ const secondaryAuth = getAuth(secondaryApp);
 
 const LOGO_SRC = "logo.png";
 const SIGNATURE_SRC = "signature.png";
+const RECEIPT_TEMPLATE_SRC = "receipt-template.png";
 const DEFAULT_MEMBERS = [
 {"no":101,"name":"মোঃ সোহেল","shares":4,"status":"Due"},{"no":102,"name":"মোঃ মোক্তার হোসেন","shares":3,"status":"Due"},{"no":103,"name":"মোঃ নুর রহমান","shares":1,"status":"Due"},{"no":104,"name":"মোঃ ফারুক হোসাইন","shares":1,"status":"Due"},{"no":105,"name":"কাউছার মাদবর","shares":5,"status":"Due"},{"no":106,"name":"সাজ্জাদ মাদবর","shares":2,"status":"Due"},{"no":107,"name":"মনির শেখ","shares":2,"status":"Due"},{"no":108,"name":"জাহাঙ্গীর ভূঁইয়া","shares":1,"status":"Due"},{"no":109,"name":"মোঃ নিজাম উদ্দিন","shares":2,"status":"Due"},{"no":110,"name":"সুরমা আক্তার","shares":1,"status":"Due"},{"no":111,"name":"মনির হাওলাদার","shares":1,"status":"Due"},{"no":112,"name":"উম্মে হাবিবা","shares":1,"status":"Due"},{"no":113,"name":"আকাশ কোতোয়াল","shares":2,"status":"Due"},{"no":114,"name":"সোহেল ছৈয়াল","shares":1,"status":"Due"},{"no":115,"name":"মাকসুদুল হাসান হৃদয়","shares":2,"status":"Due"},{"no":116,"name":"মাহবুব হাওলাদার","shares":2,"status":"Due"},{"no":117,"name":"আব্দুল্লাহ আল মামুন","shares":1,"status":"Due"},{"no":118,"name":"রেজা উলকারিম","shares":1,"status":"Due"},{"no":119,"name":"সালমান খান","shares":1,"status":"Due"},{"no":120,"name":"রাসেল মাদবর","shares":1,"status":"Due"},{"no":121,"name":"আশিক খান","shares":2,"status":"Due"},{"no":122,"name":"ইউসুফ সরদার","shares":1,"status":"Due"},{"no":123,"name":"মোঃ শরীফ","shares":1,"status":"Due"},{"no":124,"name":"জোবায়ের","shares":1,"status":"Due"},{"no":125,"name":"গোলাম আহাদ","shares":1,"status":"Due"},{"no":126,"name":"রুম্মান হাওলাদার","shares":1,"status":"Due"},{"no":127,"name":"দিদার বেপারী","shares":1,"status":"Due"},{"no":128,"name":"সিয়াম খান","shares":1,"status":"Due"},{"no":129,"name":"সাইফুল ইসলাম","shares":1,"status":"Due"},{"no":130,"name":"আহাদ আকাশ","shares":1,"status":"Due"},{"no":131,"name":"মোঃ আনোয়ার","shares":1,"status":"Due"},{"no":132,"name":"মোঃ সজিব","shares":1,"status":"Due"},{"no":133,"name":"মামুন বেপারী","shares":1,"status":"Due"},{"no":134,"name":"মারুফ বেপারী","shares":1,"status":"Due"},{"no":135,"name":"মাসুদ বেপারী","shares":1,"status":"Due"},{"no":136,"name":"বোরহান হাওলাদার","shares":1,"status":"Due"},{"no":137,"name":"সুজন মৃধা","shares":1,"status":"Due"},{"no":138,"name":"ইব্রাহিম মোল্লা","shares":2,"status":"Due"},{"no":139,"name":"জহিরুল ভূঁইয়া","shares":1,"status":"Due"},{"no":140,"name":"রায়হান হাওলাদার","shares":1,"status":"Due"},{"no":141,"name":"মোঃ শাহাদাত হোসেন শুভ","shares":1,"status":"Due"},{"no":142,"name":"হাসান মাতাব্বর","shares":2,"status":"Due"},{"no":143,"name":"হেলাল কাজী","shares":1,"status":"Due"},{"no":144,"name":"আশরাফ আলী","shares":1,"status":"Due"},{"no":145,"name":"ইমন সরদার","shares":1,"status":"Due"},{"no":146,"name":"সালাম হাওলাদার","shares":1,"status":"Due"},{"no":147,"name":"দীন ইসলাম রাড়ী","shares":1,"status":"Due"},{"no":148,"name":"মোঃ আল-আমিন","shares":1,"status":"Due"},{"no":149,"name":"মোঃ নয়ন খান","shares":1,"status":"Due"},{"no":150,"name":"সিপন শেখ","shares":2,"status":"Due"},{"no":151,"name":"কামাল হোসেন মতিন","shares":1,"status":"Due"},{"no":152,"name":"লুৎফর","shares":1,"status":"Due"},{"no":153,"name":"মোঃ রবিন মিয়া","shares":1,"status":"Due"},{"no":154,"name":"মোঃ কাজল হাওলাদার","shares":1,"status":"Due"},{"no":155,"name":"নয়ন শেখ","shares":1,"status":"Due"}
 ];
@@ -1125,7 +1126,7 @@ function openPrintableWindow(title, bodyHtml) {
 const w = window.open("", "_blank"); if (!w) { window.print(); return; }
 const isReceipt = String(title).startsWith("Member Payment Receipt");
 const outerHdr = isReceipt ? "" : `<div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>`;
-w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;padding:0;margin:0;color:#0f172a;background:#fff}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding:12px 16px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}</style></head><body>${outerHdr}${bodyHtml}<script>
+w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{font-family:'Segoe UI',Arial,sans-serif;padding:0;margin:0;color:#0f172a;background:#fff}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding:12px 16px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}</style></head><body>${outerHdr}${bodyHtml}<script>
 (function(){
   const imgs = Array.from(document.images || []);
   if (!imgs.length) { window.print(); return; }
@@ -1139,6 +1140,7 @@ w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><ti
 <\/script></body></html>`);
 w.document.close();
 }
+
 function downloadReceipt(reqId) {
 const year = document.getElementById("yearSelect").value;
 const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
@@ -1156,97 +1158,86 @@ const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length
 : [Number(r.monthIdx) || 0];
 
 const monthLabel = monthIndices.map(i => MONTHS[i] || "").filter(Boolean).join(", ") || "-";
-const monthLabelBn = monthIndices.map(i => MONTHS_BN[i] || "").filter(Boolean).join(", ") || "-";
 const qtyMonths = Math.max(1, monthIndices.length);
 const amount = Number(r.amount) || (qtyMonths * shares * rate);
 const dueAmt = Number(r.dueAmount) || 0;
 const feeAmt = Number(r.txFee) || 0;
 const totalAmt = amount + dueAmt + feeAmt;
 
-const fmtBdt = (n) => "৳" + Number(n || 0).toLocaleString("en-US", {
-minimumFractionDigits: 2,
-maximumFractionDigits: 2
-});
+const fmtBnNum = (n) => toBnDigits(Math.round(Number(n) || 0).toLocaleString("en-IN"));
+const statusBn = r.status === "Approved" ? "পরিশোধিত" : (r.status === "Rejected" ? "বাতিল" : "অপেক্ষমাণ");
 
 const receiptHtml = `
-<div style="max-width:740px;margin:16px auto;padding:24px;border:2px solid #073b3a;border-radius:12px;background:#ffffff;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:14px;border-bottom:3px solid #d4af37;">
-<div style="display:flex;align-items:center;gap:12px;">
-<img src="${LOGO_SRC}" alt="Logo" style="width:62px;height:62px;border-radius:50%;border:2px solid #073b3a;object-fit:cover;" />
-<div>
-<div style="font-size:21px;font-weight:900;color:#073b3a;line-height:1.2;">আলোকিত যুব সমাজ সমবায় সমিতি</div>
-<div style="font-size:12px;color:#475569;margin-top:3px;">ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</div>
+<div style="max-width:794px;margin:0 auto;padding:8px;">
+<div id="receiptCanvas" style="position:relative;width:100%;aspect-ratio:3/4;background:#fff;overflow:hidden;border:1px solid #cbd5e1;">
+<img src="${RECEIPT_TEMPLATE_SRC}" alt="Receipt Template"
+onerror="this.style.display='none';document.getElementById('receiptFallbackBox').style.display='block';"
+style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;" />
+
+<div id="receiptFallbackBox" style="display:none;position:absolute;inset:16px;border:2px solid #073b3a;border-radius:12px;padding:20px;">
+<h3 style="margin:0 0 12px;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি — রসিদ (${r.id})</h3>
 </div>
+
+<div style="position:absolute;left:3.5%;top:29.3%;width:48.5%;height:5.3%;display:flex;align-items:center;padding:0 10px;font-size:16px;font-weight:800;color:#0f172a;">
+${r.memberName || "-"}
 </div>
-<div style="text-align:right;">
-<div style="display:inline-block;padding:4px 12px;border:2px solid #15803d;color:#15803d;border-radius:6px;font-size:12px;font-weight:900;letter-spacing:0.6px;">PAID / APPROVED</div>
-<div style="font-size:11.5px;color:#334155;margin-top:6px;font-weight:700;">রসিদ নং: ${r.id}</div>
-<div style="font-size:11px;color:#64748b;">সাল: ${year}</div>
+
+<div style="position:absolute;left:80.5%;top:22.8%;width:17.5%;height:4.3%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;">
+${r.date || "-"}
 </div>
+<div style="position:absolute;left:80.5%;top:27.6%;width:17.5%;height:4.3%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+${monthLabel}
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 12px;">
-<div style="font-size:14px;font-weight:800;color:#0f6e56;text-transform:uppercase;letter-spacing:0.5px;">Official Money Receipt</div>
-<div style="font-size:12px;color:#475569;">তারিখ: <b>${r.date || "-"}</b></div>
+<div style="position:absolute;left:80.5%;top:32.4%;width:17.5%;height:4.3%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;">
+${r.method || "-"}
 </div>
-<table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px;">
-<tr>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;width:22%;font-weight:700;">সদস্যের নাম</td>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;width:28%;">${r.memberName || "-"}</td>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;width:22%;font-weight:700;">সদস্য নং</td>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;width:28%;"><b>${r.memberNo}</b></td>
-</tr>
-<tr>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">শেয়ার সংখ্যা</td>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;">${shares} টি (${fmtBdt(rate)}/শেয়ার)</td>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">পেমেন্ট মাধ্যম</td>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;">${r.method || "-"}</td>
-</tr>
-<tr>
-<td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">TrxID / Ref</td>
-<td colspan="3" style="padding:8px 10px;border:1px solid #cbd5e1;font-family:monospace;">${r.trxId || "-"}</td>
-</tr>
-</table>
-<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
-<thead>
-<tr style="background:#f1f5f9;border-top:2px solid #073b3a;border-bottom:2px solid #073b3a;">
-<th style="padding:9px 10px;text-align:left;color:#073b3a;">বিবরণ</th>
-<th style="padding:9px 10px;text-align:center;color:#073b3a;width:14%;">মাস</th>
-<th style="padding:9px 10px;text-align:right;color:#073b3a;width:22%;">পরিমাণ</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="padding:10px;border-bottom:1px solid #e2e8f0;line-height:1.45;">
-<b>সঞ্চয় / শেয়ার জমা (${year})</b><br/>
-<span style="font-size:12px;color:#475569;">${monthLabel} (${monthLabelBn})</span>
-</td>
-<td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-align:top;">${qtyMonths}</td>
-<td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top;font-weight:700;">${fmtBdt(amount)}</td>
-</tr>
-<tr>
-<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#475569;">বকেয়া / Due Amount</td>
-<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;">-</td>
-<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtBdt(dueAmt)}</td>
-</tr>
-<tr>
-<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#475569;">Transaction Fee</td>
-<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;">-</td>
-<td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtBdt(feeAmt)}</td>
-</tr>
-<tr style="background:#f0fdf4;border-top:2px solid #073b3a;border-bottom:2px solid #073b3a;font-size:14px;font-weight:900;color:#073b3a;">
-<td style="padding:10px;" colspan="2">সর্বমোট পরিশোধিত (Total Paid)</td>
-<td style="padding:10px;text-align:right;">${fmtBdt(totalAmt)}</td>
-</tr>
-</tbody>
-</table>
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;padding-top:10px;font-size:12px;color:#475569;">
-<div>
-<div>অবস্থা: <b style="color:#15803d;">${r.status}</b></div>
-<div style="margin-top:2px;">এটি একটি ডিজিটাল অনুমোদিত রসিদ।</div>
+
+<div style="position:absolute;left:21.5%;top:37.2%;font-size:15px;font-weight:800;color:#0f172a;">
+${toBnDigits(r.memberNo)}
 </div>
-<div style="text-align:center;width:200px;">
-<img src="${SIGNATURE_SRC}" alt="Signature" onerror="this.style.display='none'" style="max-height:48px;max-width:165px;object-fit:contain;display:block;margin:0 auto 4px;" />
-<div style="border-top:1px solid #334155;padding-top:5px;font-weight:700;color:#0f172a;">সভাপতি / ক্যাশিয়ারের স্বাক্ষর</div>
+<div style="position:absolute;left:44.5%;top:37.2%;font-size:15px;font-weight:800;color:#0f172a;">
+${toBnDigits(shares)} টি
+</div>
+
+<div style="position:absolute;left:3.5%;top:46.8%;width:45.5%;padding:0 10px;font-size:13.5px;font-weight:700;color:#0f172a;">
+সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}
+</div>
+<div style="position:absolute;left:49.5%;top:46.8%;width:15%;text-align:center;font-size:14px;font-weight:800;color:#0f172a;">
+${toBnDigits(qtyMonths)}
+</div>
+<div style="position:absolute;left:65%;top:46.8%;width:17.5%;text-align:center;font-size:14px;font-weight:800;color:#0f172a;">
+৳${fmtBnNum(rate)}
+</div>
+<div style="position:absolute;left:83%;top:46.8%;width:14.5%;text-align:right;padding-right:6px;font-size:14px;font-weight:900;color:#073b3a;">
+৳${fmtBnNum(amount)}
+</div>
+
+<div style="position:absolute;left:4%;top:57.5%;padding:6px 12px;border-radius:8px;background:#e0f2fe;border:1.5px solid #0284c7;font-size:16px;font-weight:900;color:#0c4a6e;">
+${r.method || "-"}
+</div>
+
+<div style="position:absolute;left:74%;top:51.5%;width:22.5%;text-align:right;padding-right:8px;font-size:14px;font-weight:800;color:#0f172a;">
+৳${fmtBnNum(dueAmt)}
+</div>
+<div style="position:absolute;left:74%;top:55.5%;width:22.5%;text-align:right;padding-right:8px;font-size:14px;font-weight:800;color:#0f172a;">
+৳${fmtBnNum(feeAmt)}
+</div>
+<div style="position:absolute;left:74%;top:59.5%;width:22.5%;text-align:right;padding-right:8px;font-size:15px;font-weight:900;color:#ffffff;">
+৳${fmtBnNum(totalAmt)}
+</div>
+
+<div style="position:absolute;left:4%;top:68.5%;padding:6px 14px;border-radius:999px;background:#dcfce7;border:1.5px solid #16a34a;font-size:15px;font-weight:900;color:#14532d;">
+✓ ${statusBn}
+</div>
+
+<div style="position:absolute;left:14%;top:80.3%;width:78%;font-size:13px;font-weight:700;color:#0f172a;">
+রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}
+</div>
+
+<img src="${SIGNATURE_SRC}" alt="Signature" onerror="this.style.display='none'"
+style="position:absolute;right:8%;bottom:11.2%;max-height:46px;max-width:160px;object-fit:contain;" />
+<div style="position:absolute;right:5%;bottom:7.3%;width:28%;text-align:center;border-top:1.5px solid #0f172a;padding-top:4px;font-size:12.5px;font-weight:800;color:#0f172a;">
+অনুমোদিত স্বাক্ষর
 </div>
 </div>
 </div>
@@ -1254,6 +1245,7 @@ const receiptHtml = `
 
 openPrintableWindow(`Member Payment Receipt - ${r.id}`, receiptHtml);
 }
+
 function downloadMemberStatementCSV() {
 if (!lastMemberStatement) return;
 const s = lastMemberStatement;
