@@ -578,6 +578,7 @@ const secondaryApp = initializeApp(firebaseConfig, "secondary");
 const secondaryAuth = getAuth(secondaryApp);
 
 const LOGO_SRC = "logo.png";
+const SIGNATURE_SRC = "signature.png";
 const DEFAULT_MEMBERS = [
 {"no":101,"name":"মোঃ সোহেল","shares":4,"status":"Due"},{"no":102,"name":"মোঃ মোক্তার হোসেন","shares":3,"status":"Due"},{"no":103,"name":"মোঃ নুর রহমান","shares":1,"status":"Due"},{"no":104,"name":"মোঃ ফারুক হোসাইন","shares":1,"status":"Due"},{"no":105,"name":"কাউছার মাদবর","shares":5,"status":"Due"},{"no":106,"name":"সাজ্জাদ মাদবর","shares":2,"status":"Due"},{"no":107,"name":"মনির শেখ","shares":2,"status":"Due"},{"no":108,"name":"জাহাঙ্গীর ভূঁইয়া","shares":1,"status":"Due"},{"no":109,"name":"মোঃ নিজাম উদ্দিন","shares":2,"status":"Due"},{"no":110,"name":"সুরমা আক্তার","shares":1,"status":"Due"},{"no":111,"name":"মনির হাওলাদার","shares":1,"status":"Due"},{"no":112,"name":"উম্মে হাবিবা","shares":1,"status":"Due"},{"no":113,"name":"আকাশ কোতোয়াল","shares":2,"status":"Due"},{"no":114,"name":"সোহেল ছৈয়াল","shares":1,"status":"Due"},{"no":115,"name":"মাকসুদুল হাসান হৃদয়","shares":2,"status":"Due"},{"no":116,"name":"মাহবুব হাওলাদার","shares":2,"status":"Due"},{"no":117,"name":"আব্দুল্লাহ আল মামুন","shares":1,"status":"Due"},{"no":118,"name":"রেজা উলকারিম","shares":1,"status":"Due"},{"no":119,"name":"সালমান খান","shares":1,"status":"Due"},{"no":120,"name":"রাসেল মাদবর","shares":1,"status":"Due"},{"no":121,"name":"আশিক খান","shares":2,"status":"Due"},{"no":122,"name":"ইউসুফ সরদার","shares":1,"status":"Due"},{"no":123,"name":"মোঃ শরীফ","shares":1,"status":"Due"},{"no":124,"name":"জোবায়ের","shares":1,"status":"Due"},{"no":125,"name":"গোলাম আহাদ","shares":1,"status":"Due"},{"no":126,"name":"রুম্মান হাওলাদার","shares":1,"status":"Due"},{"no":127,"name":"দিদার বেপারী","shares":1,"status":"Due"},{"no":128,"name":"সিয়াম খান","shares":1,"status":"Due"},{"no":129,"name":"সাইফুল ইসলাম","shares":1,"status":"Due"},{"no":130,"name":"আহাদ আকাশ","shares":1,"status":"Due"},{"no":131,"name":"মোঃ আনোয়ার","shares":1,"status":"Due"},{"no":132,"name":"মোঃ সজিব","shares":1,"status":"Due"},{"no":133,"name":"মামুন বেপারী","shares":1,"status":"Due"},{"no":134,"name":"মারুফ বেপারী","shares":1,"status":"Due"},{"no":135,"name":"মাসুদ বেপারী","shares":1,"status":"Due"},{"no":136,"name":"বোরহান হাওলাদার","shares":1,"status":"Due"},{"no":137,"name":"সুজন মৃধা","shares":1,"status":"Due"},{"no":138,"name":"ইব্রাহিম মোল্লা","shares":2,"status":"Due"},{"no":139,"name":"জহিরুল ভূঁইয়া","shares":1,"status":"Due"},{"no":140,"name":"রায়হান হাওলাদার","shares":1,"status":"Due"},{"no":141,"name":"মোঃ শাহাদাত হোসেন শুভ","shares":1,"status":"Due"},{"no":142,"name":"হাসান মাতাব্বর","shares":2,"status":"Due"},{"no":143,"name":"হেলাল কাজী","shares":1,"status":"Due"},{"no":144,"name":"আশরাফ আলী","shares":1,"status":"Due"},{"no":145,"name":"ইমন সরদার","shares":1,"status":"Due"},{"no":146,"name":"সালাম হাওলাদার","shares":1,"status":"Due"},{"no":147,"name":"দীন ইসলাম রাড়ী","shares":1,"status":"Due"},{"no":148,"name":"মোঃ আল-আমিন","shares":1,"status":"Due"},{"no":149,"name":"মোঃ নয়ন খান","shares":1,"status":"Due"},{"no":150,"name":"সিপন শেখ","shares":2,"status":"Due"},{"no":151,"name":"কামাল হোসেন মতিন","shares":1,"status":"Due"},{"no":152,"name":"লুৎফর","shares":1,"status":"Due"},{"no":153,"name":"মোঃ রবিন মিয়া","shares":1,"status":"Due"},{"no":154,"name":"মোঃ কাজল হাওলাদার","shares":1,"status":"Due"},{"no":155,"name":"নয়ন শেখ","shares":1,"status":"Due"}
 ];
@@ -1065,7 +1066,18 @@ function openPrintableWindow(title, bodyHtml) {
 const w = window.open("", "_blank"); if (!w) { window.print(); return; }
 const isReceipt = String(title).startsWith("Member Payment Receipt");
 const outerHdr = isReceipt ? "" : `<div class="hdr"><img src="${LOGO_SRC}" /><div><h2 style="margin:0;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি</h2><div style="font-size:13px;">${title}</div></div></div>`;
-w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;padding:0;margin:0;color:#0f172a;background:#fff}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding:12px 16px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}</style></head><body>${outerHdr}${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;padding:0;margin:0;color:#0f172a;background:#fff}.hdr{display:flex;align-items:center;gap:14px;border-bottom:3px solid #d4af37;padding:12px 16px;margin-bottom:16px}.hdr img{width:64px;height:64px;border-radius:50%;border:2px solid #d4af37;object-fit:cover}</style></head><body>${outerHdr}${bodyHtml}<script>
+(function(){
+  const imgs = Array.from(document.images || []);
+  if (!imgs.length) { window.print(); return; }
+  let done = 0;
+  const finish = () => { if (++done >= imgs.length) setTimeout(() => window.print(), 120); };
+  imgs.forEach(img => {
+    if (img.complete) finish();
+    else { img.addEventListener("load", finish, { once: true }); img.addEventListener("error", finish, { once: true }); }
+  });
+})();
+<\/script></body></html>`);
 w.document.close();
 }
 function downloadReceipt(reqId) {
@@ -1172,12 +1184,13 @@ const receiptHtml = `
 </tbody>
 </table>
 
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;padding-top:10px;font-size:12px;color:#475569;">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;padding-top:10px;font-size:12px;color:#475569;">
 <div>
 <div>অবস্থা: <b style="color:#15803d;">${r.status}</b></div>
 <div style="margin-top:2px;">এটি একটি ডিজিটাল অনুমোদিত রসিদ।</div>
 </div>
-<div style="text-align:center;width:190px;">
+<div style="text-align:center;width:200px;">
+<img src="${SIGNATURE_SRC}" alt="Signature" onerror="this.style.display='none'" style="max-height:48px;max-width:165px;object-fit:contain;display:block;margin:0 auto 4px;" />
 <div style="border-top:1px solid #334155;padding-top:5px;font-weight:700;color:#0f172a;">সভাপতি / ক্যাশিয়ারের স্বাক্ষর</div>
 </div>
 </div>
