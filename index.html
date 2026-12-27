@@ -1168,7 +1168,15 @@ const fmtBnNum = (n) => toBnDigits(Math.round(Number(n) || 0).toLocaleString("en
 const statusBn = r.status === "Approved" ? "পরিশোধিত" : (r.status === "Rejected" ? "বাতিল" : "অপেক্ষমাণ");
 
 const receiptHtml = `
-<div style="max-width:794px;margin:0 auto;padding:8px;">
+<style>
+  @page { size: A4 portrait; margin: 5mm; }
+  @media print {
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: #fff; overflow: hidden; }
+    .receipt-outer { padding: 0 !important; max-width: 100% !important; height: 100%; display: flex; align-items: center; justify-content: center; page-break-inside: avoid; break-inside: avoid; }
+    #receiptCanvas { max-height: 94vh; max-width: 96vw; width: auto !important; aspect-ratio: 3/4; border: none !important; }
+  }
+</style>
+<div class="receipt-outer" style="max-width:720px;margin:0 auto;padding:4px;">
 <div id="receiptCanvas" style="position:relative;width:100%;aspect-ratio:3/4;background:#fff;overflow:hidden;border:1px solid #cbd5e1;">
 <img src="${RECEIPT_TEMPLATE_SRC}" alt="Receipt Template"
 onerror="this.style.display='none';document.getElementById('receiptFallbackBox').style.display='block';"
@@ -1178,65 +1186,65 @@ style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:
 <h3 style="margin:0 0 12px;color:#073b3a;">আলোকিত যুব সমাজ সমবায় সমিতি — রসিদ (${r.id})</h3>
 </div>
 
-<div style="position:absolute;left:3.5%;top:29.3%;width:48.5%;height:5.3%;display:flex;align-items:center;padding:0 10px;font-size:16px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:2.4%;top:27.2%;width:49.5%;height:5.1%;display:flex;align-items:center;padding:0 12px;font-size:17px;font-weight:800;color:#0f172a;">
 ${r.memberName || "-"}
 </div>
 
-<div style="position:absolute;left:80.5%;top:22.8%;width:17.5%;height:4.3%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:78.6%;top:22.4%;width:18.8%;height:4.1%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;">
 ${r.date || "-"}
 </div>
-<div style="position:absolute;left:80.5%;top:27.6%;width:17.5%;height:4.3%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+<div style="position:absolute;left:78.6%;top:27.2%;width:18.8%;height:4.1%;display:flex;align-items:center;justify-content:center;padding:0 4px;font-size:10.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
 ${monthLabel}
 </div>
-<div style="position:absolute;left:80.5%;top:32.4%;width:17.5%;height:4.3%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:78.6%;top:32.1%;width:18.8%;height:4.1%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#0f172a;">
 ${r.method || "-"}
 </div>
 
-<div style="position:absolute;left:21.5%;top:37.2%;font-size:15px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:20.2%;top:35.3%;font-size:15px;font-weight:800;color:#0f172a;">
 ${toBnDigits(r.memberNo)}
 </div>
-<div style="position:absolute;left:44.5%;top:37.2%;font-size:15px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:43.8%;top:35.3%;font-size:15px;font-weight:800;color:#0f172a;">
 ${toBnDigits(shares)} টি
 </div>
 
-<div style="position:absolute;left:3.5%;top:46.8%;width:45.5%;padding:0 10px;font-size:13.5px;font-weight:700;color:#0f172a;">
+<div style="position:absolute;left:3.2%;top:45.6%;width:45.2%;padding:0 8px;font-size:11.5px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
 সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}
 </div>
-<div style="position:absolute;left:49.5%;top:46.8%;width:15%;text-align:center;font-size:14px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:49.5%;top:45.6%;width:15%;text-align:center;font-size:13.5px;font-weight:800;color:#0f172a;">
 ${toBnDigits(qtyMonths)}
 </div>
-<div style="position:absolute;left:65%;top:46.8%;width:17.5%;text-align:center;font-size:14px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:65.2%;top:45.6%;width:17.2%;text-align:center;font-size:13.5px;font-weight:800;color:#0f172a;">
 ৳${fmtBnNum(rate)}
 </div>
-<div style="position:absolute;left:83%;top:46.8%;width:14.5%;text-align:right;padding-right:6px;font-size:14px;font-weight:900;color:#073b3a;">
+<div style="position:absolute;left:83%;top:45.6%;width:14.2%;text-align:right;padding-right:6px;font-size:13.5px;font-weight:900;color:#073b3a;">
 ৳${fmtBnNum(amount)}
 </div>
 
-<div style="position:absolute;left:4%;top:57.5%;padding:6px 12px;border-radius:8px;background:#e0f2fe;border:1.5px solid #0284c7;font-size:16px;font-weight:900;color:#0c4a6e;">
+<div style="position:absolute;left:3.5%;top:57.6%;padding:5px 12px;border-radius:8px;background:#e0f2fe;border:1.5px solid #0284c7;font-size:15px;font-weight:900;color:#0c4a6e;">
 ${r.method || "-"}
 </div>
 
-<div style="position:absolute;left:74%;top:51.5%;width:22.5%;text-align:right;padding-right:8px;font-size:14px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:74%;top:51.6%;width:22.5%;text-align:right;padding-right:8px;font-size:13.5px;font-weight:800;color:#0f172a;">
 ৳${fmtBnNum(dueAmt)}
 </div>
-<div style="position:absolute;left:74%;top:55.5%;width:22.5%;text-align:right;padding-right:8px;font-size:14px;font-weight:800;color:#0f172a;">
+<div style="position:absolute;left:74%;top:55.7%;width:22.5%;text-align:right;padding-right:8px;font-size:13.5px;font-weight:800;color:#0f172a;">
 ৳${fmtBnNum(feeAmt)}
 </div>
-<div style="position:absolute;left:74%;top:59.5%;width:22.5%;text-align:right;padding-right:8px;font-size:15px;font-weight:900;color:#ffffff;">
+<div style="position:absolute;left:74%;top:59.8%;width:22.5%;text-align:right;padding-right:8px;font-size:14.5px;font-weight:900;color:#ffffff;">
 ৳${fmtBnNum(totalAmt)}
 </div>
 
-<div style="position:absolute;left:4%;top:68.5%;padding:6px 14px;border-radius:999px;background:#dcfce7;border:1.5px solid #16a34a;font-size:15px;font-weight:900;color:#14532d;">
+<div style="position:absolute;left:3.5%;top:69.4%;padding:5px 14px;border-radius:999px;background:#dcfce7;border:1.5px solid #16a34a;font-size:14.5px;font-weight:900;color:#14532d;">
 ✓ ${statusBn}
 </div>
 
-<div style="position:absolute;left:14%;top:80.3%;width:78%;font-size:13px;font-weight:700;color:#0f172a;">
+<div style="position:absolute;left:13.5%;top:80.5%;width:79%;font-size:12.5px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
 রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}
 </div>
 
 <img src="${SIGNATURE_SRC}" alt="Signature" onerror="this.style.display='none'"
-style="position:absolute;right:8%;bottom:11.2%;max-height:46px;max-width:160px;object-fit:contain;" />
-<div style="position:absolute;right:5%;bottom:7.3%;width:28%;text-align:center;border-top:1.5px solid #0f172a;padding-top:4px;font-size:12.5px;font-weight:800;color:#0f172a;">
+style="position:absolute;right:7.5%;bottom:11.6%;max-height:44px;max-width:155px;object-fit:contain;" />
+<div style="position:absolute;right:5%;bottom:7.6%;width:28%;text-align:center;border-top:1.5px solid #0f172a;padding-top:4px;font-size:12px;font-weight:800;color:#0f172a;">
 অনুমোদিত স্বাক্ষর
 </div>
 </div>
