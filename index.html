@@ -585,7 +585,6 @@ const secondaryAuth = getAuth(secondaryApp);
 
 const LOGO_SRC = "logo.png";
 const SIGNATURE_SRC = "signature.png";
-const RECEIPT_TEMPLATE_SRC = "receipt-template.png";
 const DEFAULT_MEMBERS = [
 {"no":101,"name":"মোঃ সোহেল","shares":4,"status":"Due"},{"no":102,"name":"মোঃ মোক্তার হোসেন","shares":3,"status":"Due"},{"no":103,"name":"মোঃ নুর রহমান","shares":1,"status":"Due"},{"no":104,"name":"মোঃ ফারুক হোসাইন","shares":1,"status":"Due"},{"no":105,"name":"কাউছার মাদবর","shares":5,"status":"Due"},{"no":106,"name":"সাজ্জাদ মাদবর","shares":2,"status":"Due"},{"no":107,"name":"মনির শেখ","shares":2,"status":"Due"},{"no":108,"name":"জাহাঙ্গীর ভূঁইয়া","shares":1,"status":"Due"},{"no":109,"name":"মোঃ নিজাম উদ্দিন","shares":2,"status":"Due"},{"no":110,"name":"সুরমা আক্তার","shares":1,"status":"Due"},{"no":111,"name":"মনির হাওলাদার","shares":1,"status":"Due"},{"no":112,"name":"উম্মে হাবিবা","shares":1,"status":"Due"},{"no":113,"name":"আকাশ কোতোয়াল","shares":2,"status":"Due"},{"no":114,"name":"সোহেল ছৈয়াল","shares":1,"status":"Due"},{"no":115,"name":"মাকসুদুল হাসান হৃদয়","shares":2,"status":"Due"},{"no":116,"name":"মাহবুব হাওলাদার","shares":2,"status":"Due"},{"no":117,"name":"আব্দুল্লাহ আল মামুন","shares":1,"status":"Due"},{"no":118,"name":"রেজা উলকারিম","shares":1,"status":"Due"},{"no":119,"name":"সালমান খান","shares":1,"status":"Due"},{"no":120,"name":"রাসেল মাদবর","shares":1,"status":"Due"},{"no":121,"name":"আশিক খান","shares":2,"status":"Due"},{"no":122,"name":"ইউসুফ সরদার","shares":1,"status":"Due"},{"no":123,"name":"মোঃ শরীফ","shares":1,"status":"Due"},{"no":124,"name":"জোবায়ের","shares":1,"status":"Due"},{"no":125,"name":"গোলাম আহাদ","shares":1,"status":"Due"},{"no":126,"name":"রুম্মান হাওলাদার","shares":1,"status":"Due"},{"no":127,"name":"দিদার বেপারী","shares":1,"status":"Due"},{"no":128,"name":"সিয়াম খান","shares":1,"status":"Due"},{"no":129,"name":"সাইফুল ইসলাম","shares":1,"status":"Due"},{"no":130,"name":"আহাদ আকাশ","shares":1,"status":"Due"},{"no":131,"name":"মোঃ আনোয়ার","shares":1,"status":"Due"},{"no":132,"name":"মোঃ সজিব","shares":1,"status":"Due"},{"no":133,"name":"মামুন বেপারী","shares":1,"status":"Due"},{"no":134,"name":"মারুফ বেপারী","shares":1,"status":"Due"},{"no":135,"name":"মাসুদ বেপারী","shares":1,"status":"Due"},{"no":136,"name":"বোরহান হাওলাদার","shares":1,"status":"Due"},{"no":137,"name":"সুজন মৃধা","shares":1,"status":"Due"},{"no":138,"name":"ইব্রাহিম মোল্লা","shares":2,"status":"Due"},{"no":139,"name":"জহিরুল ভূঁইয়া","shares":1,"status":"Due"},{"no":140,"name":"রায়হান হাওলাদার","shares":1,"status":"Due"},{"no":141,"name":"মোঃ শাহাদাত হোসেন শুভ","shares":1,"status":"Due"},{"no":142,"name":"হাসান মাতাব্বর","shares":2,"status":"Due"},{"no":143,"name":"হেলাল কাজী","shares":1,"status":"Due"},{"no":144,"name":"আশরাফ আলী","shares":1,"status":"Due"},{"no":145,"name":"ইমন সরদার","shares":1,"status":"Due"},{"no":146,"name":"সালাম হাওলাদার","shares":1,"status":"Due"},{"no":147,"name":"দীন ইসলাম রাড়ী","shares":1,"status":"Due"},{"no":148,"name":"মোঃ আল-আমিন","shares":1,"status":"Due"},{"no":149,"name":"মোঃ নয়ন খান","shares":1,"status":"Due"},{"no":150,"name":"সিপন শেখ","shares":2,"status":"Due"},{"no":151,"name":"কামাল হোসেন মতিন","shares":1,"status":"Due"},{"no":152,"name":"লুৎফর","shares":1,"status":"Due"},{"no":153,"name":"মোঃ রবিন মিয়া","shares":1,"status":"Due"},{"no":154,"name":"মোঃ কাজল হাওলাদার","shares":1,"status":"Due"},{"no":155,"name":"নয়ন শেখ","shares":1,"status":"Due"}
 ];
@@ -1184,94 +1183,187 @@ img.onerror = () => res(null);
 img.src = src;
 });
 
-const [tpl, sig] = await Promise.all([loadImg(RECEIPT_TEMPLATE_SRC), loadImg(SIGNATURE_SRC)]);
+const [logo, sig] = await Promise.all([loadImg(LOGO_SRC), loadImg(SIGNATURE_SRC)]);
 
+const W = 1240, H = 1754;
 const canvas = document.createElement("canvas");
-canvas.width = 1240;
-canvas.height = 1754;
+canvas.width = W;
+canvas.height = H;
 const ctx = canvas.getContext("2d");
 
 ctx.fillStyle = "#ffffff";
-ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.fillRect(0, 0, W, H);
 
-if (tpl) {
-ctx.drawImage(tpl, 0, 0, canvas.width, canvas.height);
-} else {
-ctx.strokeStyle = "#073b3a";
-ctx.lineWidth = 6;
-ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
-}
+ctx.fillStyle = "#1d4ed8";
+ctx.fillRect(0, 0, W, 22);
+ctx.fillStyle = "#dc2626";
+ctx.fillRect(0, 0, 260, 22);
+ctx.fillRect(W - 260, 0, 260, 22);
 
-const fitText = (text, x, y, maxW, startSize, minSize = 15, align = "left", weight = "700", color = "#0f172a") => {
+ctx.fillStyle = "#1d4ed8";
+ctx.fillRect(0, H - 26, W, 26);
+ctx.fillStyle = "#dc2626";
+ctx.fillRect(70, H - 52, 240, 26);
+
+const drawText = (text, x, y, maxW, size, align = "left", weight = "700", color = "#0f172a") => {
 ctx.save();
 ctx.textAlign = align;
 ctx.textBaseline = "middle";
 ctx.fillStyle = color;
-let size = startSize;
-let str = String(text ?? "");
-while (size > minSize) {
-ctx.font = `${weight} ${size}px 'Segoe UI', Arial, sans-serif`;
+let fs = size;
+const str = String(text ?? "");
+while (fs > 14) {
+ctx.font = `${weight} ${fs}px 'Segoe UI', Arial, sans-serif`;
 if (ctx.measureText(str).width <= maxW) break;
-size -= 1;
-}
-ctx.font = `${weight} ${size}px 'Segoe UI', Arial, sans-serif`;
-if (ctx.measureText(str).width > maxW) {
-while (str.length > 1 && ctx.measureText(str + "…").width > maxW) str = str.slice(0, -1);
-str = str + "…";
+fs -= 1;
 }
 ctx.fillText(str, x, y);
 ctx.restore();
 };
 
-// সদস্যের নাম
-fitText(r.memberName || "-", 58, 515, 570, 34, 22, "left", "800");
-
-// ডান পাশের ৩টি বক্স
-fitText(r.date || "-", 1095, 422, 220, 24, 18, "center", "800");
-fitText(monthLabel, 1095, 505, 220, 22, 15, "center", "800");
-fitText(r.method || "-", 1095, 588, 220, 24, 18, "center", "800");
-
-// সদস্য নম্বর ও শেয়ার (লেবেলের ঠিক ডানে/সমান লাইনে)
-fitText(toBnDigits(r.memberNo), 255, 598, 170, 28, 20, "left", "800");
-fitText(`${toBnDigits(shares)} টি`, 575, 598, 150, 28, 20, "left", "800");
-
-// টেবিলের সারি (বক্সের মাঝখানে)
-fitText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`, 55, 808, 565, 22, 15, "left", "700");
-fitText(toBnDigits(qtyMonths), 680, 808, 130, 25, 18, "center", "800");
-fitText(`৳${fmtBnNum(rate)}`, 895, 808, 175, 25, 18, "center", "800");
-fitText(`৳${fmtBnNum(amount)}`, 1185, 808, 155, 25, 18, "right", "900", "#073b3a");
-
-// বকেয়া / ফি / সর্বমোট
-fitText(`৳${fmtBnNum(dueAmt)}`, 1185, 935, 220, 25, 18, "right", "800");
-fitText(`৳${fmtBnNum(feeAmt)}`, 1185, 1008, 220, 25, 18, "right", "800");
-fitText(`৳${fmtBnNum(totalAmt)}`, 1185, 1082, 220, 29, 20, "right", "900");
-
-// পেমেন্ট মাধ্যম ব্যাজ
-drawRoundedRect(ctx, 52, 1046, 175, 54, 12);
-ctx.fillStyle = "#e0f2fe";
-ctx.fill();
-ctx.lineWidth = 2.5;
-ctx.strokeStyle = "#0284c7";
-ctx.stroke();
-fitText(r.method || "-", 139, 1074, 155, 24, 17, "center", "800", "#0c4a6e");
-
-// পেমেন্টের অবস্থা ব্যাজ
-drawRoundedRect(ctx, 52, 1222, 200, 56, 28);
-ctx.fillStyle = "#dcfce7";
-ctx.fill();
-ctx.lineWidth = 2.5;
+if (logo) {
+ctx.save();
+ctx.beginPath();
+ctx.arc(135, 155, 86, 0, Math.PI * 2);
+ctx.closePath();
+ctx.clip();
+ctx.drawImage(logo, 49, 69, 172, 172);
+ctx.restore();
+ctx.beginPath();
+ctx.arc(135, 155, 86, 0, Math.PI * 2);
+ctx.lineWidth = 5;
 ctx.strokeStyle = "#16a34a";
 ctx.stroke();
-fitText(`✓ ${statusBn}`, 152, 1251, 175, 24, 17, "center", "800", "#14532d");
-
-// নোট / TrxID
-fitText(`রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}`, 175, 1435, 980, 24, 17, "left", "700");
-
-// স্বাক্ষর ও ক্যাপশন
-if (sig) {
-ctx.drawImage(sig, 910, 1445, 220, 80);
 }
-fitText("অনুমোদিত স্বাক্ষর", 1020, 1565, 260, 22, 16, "center", "800");
+
+drawText("আলোকিত যুব সমাজ", 250, 108, 660, 56, "left", "900", "#073b3a");
+drawText("সমবায় সমিতি", 250, 168, 660, 54, "left", "900", "#073b3a");
+drawText("ভোজেশ্বর, নড়িয়া, শরীয়তপুর।", 250, 222, 660, 32, "left", "800", "#0f172a");
+drawText("📞 ০১৩৫১৩৩৬৩৭৪", 285, 272, 420, 34, "left", "900", "#073b3a");
+
+drawRoundedRect(ctx, 935, 78, 255, 138, 20);
+ctx.fillStyle = "#0284c7";
+ctx.fill();
+drawText("সদস্য পেমেন্ট", 1062, 124, 230, 36, "center", "900", "#ffffff");
+drawText("রসিদ", 1062, 174, 230, 38, "center", "900", "#ffffff");
+
+ctx.fillStyle = "#0284c7";
+ctx.fillRect(45, 332, W - 90, 8);
+
+drawText("সদস্যের নাম", 52, 386, 320, 36, "left", "800", "#073b3a");
+drawRoundedRect(ctx, 52, 434, 610, 88, 16);
+ctx.fillStyle = "#e0f2fe";
+ctx.fill();
+ctx.lineWidth = 3;
+ctx.strokeStyle = "#0284c7";
+ctx.stroke();
+drawText(r.memberName || "-", 76, 478, 565, 38, "left", "800", "#0f172a");
+
+drawText("সদস্য নম্বর:", 52, 586, 200, 34, "left", "800", "#073b3a");
+drawText(toBnDigits(r.memberNo), 255, 586, 130, 34, "left", "900", "#0f172a");
+drawText("শেয়ার নম্বর:", 395, 586, 200, 34, "left", "800", "#073b3a");
+drawText(`${toBnDigits(shares)} টি`, 595, 586, 120, 34, "left", "900", "#0f172a");
+
+const metaRows = [
+["রসিদের তারিখ", r.date || "-", 386],
+["জমার মাস", monthLabel, 486],
+["পেমেন্ট পদ্ধতি", r.method || "-", 586],
+];
+metaRows.forEach(([lbl, val, y]) => {
+drawText(lbl, 725, y, 250, 34, "left", "800", "#0284c7");
+drawRoundedRect(ctx, 975, y - 34, 215, 68, 14);
+ctx.fillStyle = "#f1f5f9";
+ctx.fill();
+ctx.lineWidth = 3;
+ctx.strokeStyle = "#0284c7";
+ctx.stroke();
+drawText(val, 1082, y, 192, 24, "center", "800", "#0f172a");
+});
+
+ctx.fillStyle = "#0284c7";
+ctx.fillRect(700, 355, 7, 275);
+
+const tblX = 48, tblW = W - 96, tblY = 640, hdrH = 108, rowH = 106;
+drawRoundedRect(ctx, tblX, tblY, tblW, hdrH + rowH, 14);
+ctx.fillStyle = "#ffffff";
+ctx.fill();
+ctx.lineWidth = 6;
+ctx.strokeStyle = "#0284c7";
+ctx.stroke();
+
+ctx.fillStyle = "#0284c7";
+ctx.fillRect(tblX, tblY, tblW, hdrH);
+
+const cols = [
+{ title: "বিবরণ", x: tblX + 20, w: 615, align: "left" },
+{ title: "পরিমাণ\n(মাস)", x: tblX + 695, w: 130, align: "center" },
+{ title: "একক মূল্য\n(টাকা)", x: tblX + 875, w: 170, align: "center" },
+{ title: "মোট টাকা", x: tblX + tblW - 22, w: 175, align: "right" },
+];
+
+[655, 795, 985].forEach(cx => {
+ctx.fillStyle = "#0284c7";
+ctx.fillRect(cx, tblY, 4, hdrH + rowH);
+});
+
+cols.forEach(c => {
+if (c.title.includes("\n")) {
+const [a, b] = c.title.split("\n");
+drawText(a, c.x, tblY + 34, c.w, 30, c.align, "800", "#ffffff");
+drawText(b, c.x, tblY + 76, c.w, 30, c.align, "800", "#ffffff");
+} else {
+drawText(c.title, c.x, tblY + 54, c.w, 34, c.align, "800", "#ffffff");
+}
+});
+
+const ry = tblY + hdrH + rowH / 2;
+drawText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`, tblX + 20, ry, 610, 26, "left", "700", "#0f172a");
+drawText(toBnDigits(qtyMonths), tblX + 695, ry, 115, 28, "center", "800", "#0f172a");
+drawText(`৳${fmtBnNum(rate)}`, tblX + 875, ry, 155, 28, "center", "800", "#0f172a");
+drawText(`৳${fmtBnNum(amount)}`, tblX + tblW - 22, ry, 165, 28, "right", "900", "#073b3a");
+
+drawText("পেমেন্ট পদ্ধতি", 52, 936, 260, 36, "left", "800", "#073b3a");
+drawRoundedRect(ctx, 52, 988, 195, 64, 14);
+ctx.fillStyle = "#e0f2fe";
+ctx.fill();
+ctx.lineWidth = 3;
+ctx.strokeStyle = "#0284c7";
+ctx.stroke();
+drawText(r.method || "-", 149, 1020, 170, 28, "center", "800", "#0c4a6e");
+
+drawText("পেমেন্টের অবস্থা", 52, 1118, 280, 36, "left", "800", "#073b3a");
+drawRoundedRect(ctx, 52, 1170, 225, 66, 33);
+ctx.fillStyle = "#dcfce7";
+ctx.fill();
+ctx.lineWidth = 3;
+ctx.strokeStyle = "#16a34a";
+ctx.stroke();
+drawText(`✓ ${statusBn}`, 164, 1203, 195, 28, "center", "800", "#14532d");
+
+const sumX = 595, sumW = W - sumX - 48, sumY = 905;
+const sumRows = [
+["বকেয়া টাকা", `৳${fmtBnNum(dueAmt)}`, "#e2e8f0", "#0f172a", 34],
+["লেনদেন ফি", `৳${fmtBnNum(feeAmt)}`, "#cbd5e1", "#0f172a", 34],
+["সর্বমোট টাকা", `৳${fmtBnNum(totalAmt)}`, "#0284c7", "#ffffff", 40],
+];
+sumRows.forEach(([lbl, val, bg, fg, fs], idx) => {
+const sy = sumY + idx * 82;
+drawRoundedRect(ctx, sumX, sy, sumW, 78, 10);
+ctx.fillStyle = bg;
+ctx.fill();
+drawText(lbl, sumX + 20, sy + 39, 280, fs, "left", "900", fg);
+drawText(val, sumX + sumW - 20, sy + 39, 230, fs, "right", "900", fg);
+});
+
+drawText("নোট:", 52, 1385, 130, 42, "left", "900", "#073b3a");
+drawText(`রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}`, 190, 1387, 730, 26, "left", "700", "#1e293b");
+
+if (sig) {
+ctx.drawImage(sig, 895, 1395, 250, 92);
+}
+ctx.fillStyle = "#0284c7";
+ctx.fillRect(855, 1502, 330, 5);
+drawText("অনুমোদিত স্বাক্ষর", 1020, 1540, 300, 26, "center", "800", "#0f172a");
 
 const dataUrl = canvas.toDataURL("image/png");
 const link = document.createElement("a");
