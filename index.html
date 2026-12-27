@@ -353,6 +353,7 @@ body { background: #fff; }
 </div>
 </div>
 <input id="payAmount" type="number" placeholder="পরিমাণ (৳)" />
+<input id="payAdmissionFee" type="number" placeholder="ভর্তি ফি (৳)" value="0" />
 <input id="payDue" type="number" placeholder="Due Amount (৳)" value="0" />
 <input id="payFee" type="number" placeholder="Transaction Fee (৳)" value="0" />
 <select id="payMethod">
@@ -369,7 +370,7 @@ body { background: #fff; }
 <h3>🧾 আমার পেমেন্ট রিকোয়েস্ট ও অনুমোদিত রসিদ</h3>
 <div class="table-wrap">
 <table>
-<thead><tr><th>মাস</th><th>পরিমাণ</th><th>Due</th><th>Fee</th><th>মাধ্যম</th><th>TrxID</th><th>তারিখ</th><th>অবস্থা</th><th>রসিদ</th></tr></thead>
+<thead><tr><th>মাস</th><th>পরিমাণ</th><th>ভর্তি ফি</th><th>Due</th><th>Fee</th><th>মাধ্যম</th><th>TrxID</th><th>তারিখ</th><th>অবস্থা</th><th>রসিদ</th></tr></thead>
 <tbody id="memberPayReqBody"></tbody>
 </table>
 </div>
@@ -469,7 +470,7 @@ body { background: #fff; }
 <h3>✅ সদস্যদের পেমেন্ট অনুমোদন প্যানেল</h3>
 <div class="table-wrap">
 <table>
-<thead><tr><th>সদস্য নং</th><th>নাম</th><th>মাস</th><th>পরিমাণ</th><th>মাধ্যম</th><th>TrxID</th><th>তারিখ</th><th>অবস্থা</th><th>অ্যাকশন</th><th>WhatsApp</th></tr></thead>
+<thead><tr><th>সদস্য নং</th><th>নাম</th><th>মাস</th><th>পরিমাণ</th><th>ভর্তি ফি</th><th>মাধ্যম</th><th>TrxID</th><th>তারিখ</th><th>অবস্থা</th><th>অ্যাকশন</th><th>WhatsApp</th></tr></thead>
 <tbody id="adminApprovalBody"></tbody>
 </table>
 </div>
@@ -497,6 +498,7 @@ body { background: #fff; }
 <input id="incTitle" type="text" placeholder="আয়ের খাত" />
 <input id="incAmount" type="number" placeholder="আয় (৳)" />
 <button class="btn-primary" onclick="addIncome()">+ আয়</button>
+<label>ভর্তি ফি (৳): <input id="adminAdmissionFee" type="number" value="0" onchange="updateAdminAdmissionFee(this.value)" style="width:110px;" /></label>
 <input id="expTitle" type="text" placeholder="ব্যয়ের খাত" />
 <input id="expAmount" type="number" placeholder="ব্যয় (৳)" />
 <button class="btn-danger" onclick="addExpense()">+ ব্যয়</button>
@@ -818,6 +820,7 @@ return {
 members, records,
 incomesByMonth: toMonthArray(base.incomesByMonth),
 expensesByMonth: toMonthArray(base.expensesByMonth),
+admissionFee: Number(base.admissionFee) || 0,
 paymentRequests: Array.isArray(base.paymentRequests) ? base.paymentRequests : [],
 adminNotifications: Array.isArray(base.adminNotifications) ? base.adminNotifications : [],
 memberNotifications: Array.isArray(base.memberNotifications) ? base.memberNotifications : [],
@@ -964,7 +967,7 @@ const r = data.records[rk];
 if (!r) return;
 totalBase += (Number(r.prevYear)||0) + (r.months||[]).filter(md => md && md.status === "Paid").length * (Number(mem.shares)||0) * rate;
 });
-const divPool = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0);
+const divPool = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0) + (Number(data.admissionFee) || 0);
 const dividend = totalBase > 0 ? ((prevTotal + curTotal) / totalBase) * divPool : 0;
 const grandTotal = prevTotal + curTotal + dividend;
 lastMemberStatement = { year, member: m, rec, rate, months, curTotal, prevTotal, dividend, grandTotal };
@@ -1070,6 +1073,7 @@ async function submitPaymentRequest() {
 const year = document.getElementById("yearSelect").value;
 const monthIndices = getSelectedPayMonths();
 const amount = Number(document.getElementById("payAmount").value) || 0;
+const admissionFee = Number(document.getElementById("payAdmissionFee").value) || 0;
 const dueAmount = Number(document.getElementById("payDue").value) || 0;
 const txFee = Number(document.getElementById("payFee").value) || 0;
 const method = document.getElementById("payMethod").value;
@@ -1077,12 +1081,12 @@ const trxId = document.getElementById("payTrx").value.trim();
 const date = document.getElementById("payDate").value || new Date().toISOString().slice(0,10);
 const msg = document.getElementById("payReqMsg");
 const cleanMemberNo = String(lastMemberStatement?.member?.no || memberNo).trim();
-if (!monthIndices.length || amount <= 0 || !trxId || !cleanMemberNo) { msg.style.color = "var(--red)"; msg.textContent = "মাস, পরিমাণ এবং Transaction ID দিন।"; return; }
+if (!monthIndices.length || (amount + admissionFee) <= 0 || !trxId || !cleanMemberNo) { msg.style.color = "var(--red)"; msg.textContent = "মাস, পরিমাণ/ভর্তি ফি এবং Transaction ID দিন।"; return; }
 msg.style.color = "var(--secondary)"; msg.textContent = "সার্ভারে পাঠানো ও যাচাই হচ্ছে...";
 const mName = lastMemberStatement?.member?.name || ("Member " + cleanMemberNo);
 const reqId = "REQ-" + Date.now();
-const newReq = { id: reqId, year: String(year), memberNo: cleanMemberNo, memberName: mName, monthIdx: monthIndices[0], monthIndices, amount, dueAmount, txFee, method, trxId, date, status: "Pending" };
-const newNotif = { id: "AN-" + Date.now(), reqId, memberNo: cleanMemberNo, message: `সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন।`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false };
+const newReq = { id: reqId, year: String(year), memberNo: cleanMemberNo, memberName: mName, monthIdx: monthIndices[0], monthIndices, amount, admissionFee, dueAmount, txFee, method, trxId, date, status: "Pending" };
+const newNotif = { id: "AN-" + Date.now(), reqId, memberNo: cleanMemberNo, message: `সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)}${admissionFee > 0 ? ` + ভর্তি ফি ${fmt(admissionFee)}` : ""} পাঠিয়েছেন।`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false };
 try {
 const yearRef = doc(db, "years", String(year));
 const snap = await getDoc(yearRef);
@@ -1092,6 +1096,7 @@ const cloudNotifs = baseData.adminNotifications.slice(); cloudNotifs.unshift(new
 await setDoc(yearRef, {
 members: baseData.members, records: baseData.records,
 incomesByMonth: toMonthMap(baseData.incomesByMonth), expensesByMonth: toMonthMap(baseData.expensesByMonth),
+admissionFee: Number(baseData.admissionFee) || 0,
 paymentRequests: cloudReqs, adminNotifications: cloudNotifs.slice(0, 50),
 memberNotifications: (baseData.memberNotifications || []).slice(0, 100),
 shareRate: baseData.shareRate, notices: baseData.notices || [], rules: baseData.rules || [],
@@ -1101,24 +1106,24 @@ const verifySnap = await getDoc(yearRef);
 const verifyReqs = verifySnap.exists() && Array.isArray(verifySnap.data().paymentRequests) ? verifySnap.data().paymentRequests : [];
 if (!verifyReqs.some(r => r.id === reqId)) throw new Error("Firestore Rules বা নেটওয়ার্কের কারণে রিকোয়েস্ট সংরক্ষিত হয়নি।");
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(verifyReqs));
-document.getElementById("payAmount").value = ""; document.getElementById("payTrx").value = "";
+document.getElementById("payAmount").value = ""; document.getElementById("payAdmissionFee").value = "0"; document.getElementById("payTrx").value = "";
 msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত ও যাচাইকৃত হয়েছে!";
 renderMemberPayReqs(verifyReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
 await notifyPushWorker(
 "AJSSS নতুন পেমেন্ট রিকোয়েস্ট",
-`সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন। TrxID: ${trxId}`,
+`সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)}${admissionFee > 0 ? ` + ভর্তি ফি ${fmt(admissionFee)}` : ""} পাঠিয়েছেন। TrxID: ${trxId}`,
 `${location.origin}${location.pathname}`
 );
 } catch (e) { msg.style.color = "var(--red)"; msg.textContent = "❌ ব্যর্থ! রিকোয়েস্ট ক্লাউডে যুক্ত হয়নি: " + (e.message || e); }
 }
 function renderMemberPayReqs(reqs) {
 const body = document.getElementById("memberPayReqBody");
-if (!reqs.length) { body.innerHTML = `<tr><td colspan="9">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`; return; }
+if (!reqs.length) { body.innerHTML = `<tr><td colspan="10">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`; return; }
 body.innerHTML = reqs.map(r => {
 const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending");
 const dlBtn = r.status === "Approved" ? `<button class="btn-teal" onclick="downloadReceipt('${r.id}')">রসিদ ডাউনলোড</button>` : `<span style="font-size:11.5px;color:var(--muted);">অনুমোদনের অপেক্ষায়</span>`;
 const mLbl = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(i => MONTHS[i]).join(', ') : MONTHS[r.monthIdx];
-return `<tr><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.dueAmount||0)}</td><td class="num">${fmt(r.txFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span></td><td>${dlBtn}</td></tr>`;
+return `<tr><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td class="num">${fmt(r.dueAmount||0)}</td><td class="num">${fmt(r.txFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span></td><td>${dlBtn}</td></tr>`;
 }).join("");
 }
 function openPrintableWindow(title, bodyHtml) {
@@ -1169,9 +1174,10 @@ const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length
 const monthLabel = monthIndices.map(i => MONTHS[i] || "").filter(Boolean).join(", ") || "-";
 const qtyMonths = Math.max(1, monthIndices.length);
 const amount = Number(r.amount) || (qtyMonths * shares * rate);
+const admissionAmt = Number(r.admissionFee) || 0;
 const dueAmt = Number(r.dueAmount) || 0;
 const feeAmt = Number(r.txFee) || 0;
-const totalAmt = amount + dueAmt + feeAmt;
+const totalAmt = amount + admissionAmt + dueAmt + feeAmt;
 const fmtBnNum = (n) => toBnDigits(Math.round(Number(n) || 0).toLocaleString("en-IN"));
 const statusBn = r.status === "Approved" ? "পরিশোধিত" : (r.status === "Rejected" ? "বাতিল" : "অপেক্ষমাণ");
 
@@ -1340,19 +1346,20 @@ ctx.strokeStyle = "#16a34a";
 ctx.stroke();
 drawText(`✓ ${statusBn}`, 164, 1203, 195, 28, "center", "800", "#14532d");
 
-const sumX = 595, sumW = W - sumX - 48, sumY = 905;
+const sumX = 595, sumW = W - sumX - 48, sumY = 895;
 const sumRows = [
-["বকেয়া টাকা", `৳${fmtBnNum(dueAmt)}`, "#e2e8f0", "#0f172a", 34],
-["লেনদেন ফি", `৳${fmtBnNum(feeAmt)}`, "#cbd5e1", "#0f172a", 34],
-["সর্বমোট টাকা", `৳${fmtBnNum(totalAmt)}`, "#0284c7", "#ffffff", 40],
+["ভর্তি ফি", `৳${fmtBnNum(admissionAmt)}`, "#fef9c3", "#713f12", 32],
+["বকেয়া টাকা", `৳${fmtBnNum(dueAmt)}`, "#e2e8f0", "#0f172a", 32],
+["লেনদেন ফি", `৳${fmtBnNum(feeAmt)}`, "#cbd5e1", "#0f172a", 32],
+["সর্বমোট টাকা", `৳${fmtBnNum(totalAmt)}`, "#0284c7", "#ffffff", 38],
 ];
 sumRows.forEach(([lbl, val, bg, fg, fs], idx) => {
-const sy = sumY + idx * 82;
-drawRoundedRect(ctx, sumX, sy, sumW, 78, 10);
+const sy = sumY + idx * 72;
+drawRoundedRect(ctx, sumX, sy, sumW, 68, 10);
 ctx.fillStyle = bg;
 ctx.fill();
-drawText(lbl, sumX + 20, sy + 39, 280, fs, "left", "900", fg);
-drawText(val, sumX + sumW - 20, sy + 39, 230, fs, "right", "900", fg);
+drawText(lbl, sumX + 20, sy + 34, 280, fs, "left", "900", fg);
+drawText(val, sumX + sumW - 20, sy + 34, 230, fs, "right", "900", fg);
 });
 
 drawText("নোট:", 52, 1385, 130, 42, "left", "900", "#073b3a");
@@ -1398,6 +1405,7 @@ liveYearUnsub = onSnapshot(doc(db, "years", String(year)), (snap) => {
 if (autoSaveInFlight) return;
 adminState = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
 document.getElementById("shareRate").value = adminState.shareRate; document.getElementById("savingsRate").value = adminState.shareRate;
+const admFeeEl = document.getElementById("adminAdmissionFee"); if (admFeeEl) admFeeEl.value = Number(adminState.admissionFee) || 0;
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(adminState.paymentRequests || []));
 localStorage.setItem(`ajsss_cloud_backup_${year}`, JSON.stringify({ savedAt: new Date().toISOString(), data: adminState }));
 renderPortalMeta(adminState.notices, adminState.rules); saveAndRenderPortalStats(adminState.members);
@@ -1418,6 +1426,7 @@ try {
 const snap = await getDoc(doc(db, "years", String(year)));
 adminState = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
 document.getElementById("shareRate").value = adminState.shareRate; document.getElementById("savingsRate").value = adminState.shareRate;
+const admFeeEl = document.getElementById("adminAdmissionFee"); if (admFeeEl) admFeeEl.value = Number(adminState.admissionFee) || 0;
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(adminState.paymentRequests || []));
 localStorage.setItem(`ajsss_cloud_backup_${year}`, JSON.stringify({ savedAt: new Date().toISOString(), data: adminState }));
 renderPortalMeta(adminState.notices, adminState.rules); saveAndRenderPortalStats(adminState.members);
@@ -1428,12 +1437,14 @@ async function adminSave() {
 if (!adminState) return;
 const year = document.getElementById("yearSelect").value;
 adminState.shareRate = Number(document.getElementById("shareRate").value) || 2000;
+adminState.admissionFee = Number(document.getElementById("adminAdmissionFee")?.value ?? adminState.admissionFee) || 0;
 setPill("সেভ হচ্ছে...");
 autoSaveInFlight = true;
 try {
 await setDoc(doc(db, "years", String(year)), {
 members: adminState.members, records: adminState.records,
 incomesByMonth: toMonthMap(adminState.incomesByMonth), expensesByMonth: toMonthMap(adminState.expensesByMonth),
+admissionFee: Number(adminState.admissionFee) || 0,
 paymentRequests: adminState.paymentRequests || [], adminNotifications: (adminState.adminNotifications || []).slice(0, 50),
 memberNotifications: (adminState.memberNotifications || []).slice(0, 100), shareRate: adminState.shareRate,
 notices: adminState.notices || [], rules: adminState.rules || [], updatedAt: new Date().toISOString()
@@ -1558,6 +1569,7 @@ const monthText = targetMonths.map(i => MONTHS_BN[i] || MONTHS[i]).join(", ");
 const statusText = (r.status || "PENDING").toUpperCase();
 const receiptUrl = `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}`;
 const amountText = toBnDigits(Math.round(Number(r.amount) || 0).toLocaleString("en-IN"));
+const admText = toBnDigits(Math.round(Number(r.admissionFee) || 0).toLocaleString("en-IN"));
 const msg = [
 "🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*",
 "📞 ০১৩৫১৩৩৬৩৭৪",
@@ -1569,6 +1581,7 @@ const msg = [
 "আপনার সঞ্চয় জমা সফলভাবে অনুমোদিত হয়েছে।",
 "",
 `💰 *পরিমাণ:* ৳${amountText}`,
+...(Number(r.admissionFee) > 0 ? [`🎓 *ভর্তি ফি:* ৳${admText}`] : []),
 `📅 *মাস:* ${monthText} ${toBnDigits(year)}`,
 `💳 *মাধ্যম:* ${r.method || "-"}`,
 `🔖 *TrxID:* ${r.trxId || "-"}`,
@@ -1585,9 +1598,20 @@ window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blan
 async function approvePayment(reqId, decision) {
 if (!adminState) return;
 const year = document.getElementById("yearSelect").value, list = Array.isArray(adminState.paymentRequests) ? adminState.paymentRequests : [], r = list.find(x => x.id === reqId); if (!r) return;
+const prevStatus = r.status;
 r.status = decision;
 const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx];
-if (decision === "Approved") { const rec = getRec(r.memberNo); targetMonths.forEach(mIdx => { rec.months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId }; }); }
+if (decision === "Approved") {
+const rec = getRec(r.memberNo);
+targetMonths.forEach(mIdx => { rec.months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId }; });
+const admFee = Number(r.admissionFee) || 0;
+if (admFee > 0 && prevStatus !== "Approved") {
+const mIdx = Number(targetMonths[0]) || 0;
+adminState.incomesByMonth[mIdx] = adminState.incomesByMonth[mIdx] || [];
+adminState.incomesByMonth[mIdx].push({ title: `ভর্তি ফি (সদস্য ${r.memberNo})`, amount: admFee });
+adminState.admissionFee = (Number(adminState.admissionFee) || 0) + admFee;
+}
+}
 adminState.paymentRequests = list; localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
 adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
 adminState.memberNotifications.unshift({ id: "MN-" + Date.now(), memberNo: String(r.memberNo).trim(), message: `${targetMonths.map(i => MONTHS[i]).join(", ")} মাসের ${fmt(r.amount)} পেমেন্ট ${decision === "Approved" ? "অনুমোদিত হয়েছে" : "বাতিল হয়েছে"}।`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false });
@@ -1597,20 +1621,28 @@ setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(
 function switchAdminTab(t) { ["savings","monthly","approvals","yearly","ie","notices"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
 function computeMonthlyIE() {
 const rate = Number(document.getElementById("shareRate").value) || 2000;
+const admissionFee = Number(adminState?.admissionFee) || 0;
 const monthly = Array.from({length:12}, (_, i) => {
 let memberCollection = 0; adminState.members.forEach(m => { const rec = getRec(m.no); const md = rec.months?.[i]; if (md && md.status === "Paid") memberCollection += (Number(m.shares)||0)*rate; });
 const extraIncome = (adminState.incomesByMonth[i]||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
-const expense = (adminState.expensesByMonth[i]||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
 const totalIncome = memberCollection + extraIncome;
+const expense = (adminState.expensesByMonth[i]||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
 return { monthIdx: i, memberCollection, extraIncome, totalIncome, expense, net: totalIncome - expense };
 });
-return { monthly, totalMemberCollection: monthly.reduce((s,x)=>s+x.memberCollection,0), totalExtraIncome: monthly.reduce((s,x)=>s+x.extraIncome,0), totalIncome: monthly.reduce((s,x)=>s+x.totalIncome,0), totalExpense: monthly.reduce((s,x)=>s+x.expense,0), net: monthly.reduce((s,x)=>s+x.net,0) };
+const totalMemberCollection = monthly.reduce((s,x)=>s+x.memberCollection,0);
+const totalExtraIncome = monthly.reduce((s,x)=>s+x.extraIncome,0);
+const totalIncome = totalMemberCollection + totalExtraIncome + admissionFee;
+const totalExpense = monthly.reduce((s,x)=>s+x.expense,0);
+const net = totalIncome - totalExpense;
+return { monthly, totalMemberCollection, totalExtraIncome, admissionFee, totalIncome, totalExpense, net };
 }
 function computeAdminTotals() {
 const rate = Number(document.getElementById("shareRate").value) || 2000, ie = computeMonthlyIE();
 let totalPrev = 0, totalCur = 0;
 const rows = adminState.members.map(m => { const rec = getRec(m.no), prev = Number(rec.prevYear)||0, cur = rec.months.filter(md => md.status === "Paid").length * m.shares * rate; totalPrev += prev; totalCur += cur; return { m, rec, prev, cur, base: prev+cur }; });
-const totalBase = totalPrev + totalCur; rows.forEach(r => { r.dividend = totalBase>0?(r.base/totalBase)*ie.totalExtraIncome:0; r.grand = r.base+r.dividend; });
+const totalBase = totalPrev + totalCur;
+const divPool = ie.totalExtraIncome + (Number(adminState?.admissionFee) || 0);
+rows.forEach(r => { r.dividend = totalBase>0?(r.base/totalBase)*divPool:0; r.grand = r.base+r.dividend; });
 return { rows, totalPrev, totalCur, ie };
 }
 function renderAdminAll() {
@@ -1649,26 +1681,32 @@ function renderAdminApprovals() {
 const reqs = adminState.paymentRequests || [];
 document.getElementById("adminApprovalBody").innerHTML = reqs.length ? reqs.map(r => {
 const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending"), mLbl = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(i => MONTHS[i]).join(', ') : MONTHS[r.monthIdx];
-return `<tr><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span></td><td><button class="btn-teal" onclick="approvePayment('${r.id}','Approved')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected')">Reject</button></td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}')">WhatsApp</button> <button type="button" class="del-btn" onclick="editMemberPhone('${r.memberNo}')">নম্বর</button></td></tr>`;
-}).join("") : `<tr><td colspan="10">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
+return `<tr><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span></td><td><button class="btn-teal" onclick="approvePayment('${r.id}','Approved')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected')">Reject</button></td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}')">WhatsApp</button> <button type="button" class="del-btn" onclick="editMemberPhone('${r.memberNo}')">নম্বর</button></td></tr>`;
+}).join("") : `<tr><td colspan="11">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
+}
+function updateAdminAdmissionFee(val) {
+if (!adminState) return;
+adminState.admissionFee = Number(val) || 0;
+setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800);
 }
 function addIncome() { const mIdx=Number(document.getElementById("ieMonthSelect").value), t=document.getElementById("incTitle").value.trim(), a=Number(document.getElementById("incAmount").value)||0; if(!t||a<=0)return; adminState.incomesByMonth[mIdx].push({title:t,amount:a}); document.getElementById("incTitle").value=""; document.getElementById("incAmount").value=""; setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800); }
 function addExpense() { const mIdx=Number(document.getElementById("ieMonthSelect").value), t=document.getElementById("expTitle").value.trim(), a=Number(document.getElementById("expAmount").value)||0; if(!t||a<=0)return; adminState.expensesByMonth[mIdx].push({title:t,amount:a}); document.getElementById("expTitle").value=""; document.getElementById("expAmount").value=""; setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800); }
 function removeIEItem(type, mIdx, idx) { if(type==="inc")adminState.incomesByMonth[mIdx].splice(idx,1); else adminState.expensesByMonth[mIdx].splice(idx,1); setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800); }
 function renderAdminIE() {
 const mIdx = Number(document.getElementById("ieMonthSelect").value), ie = computeMonthlyIE(), curM = ie.monthly[mIdx];
-document.getElementById("ieSummary").innerHTML = `<span><b>${MONTHS[mIdx]} আয়:</b> ${fmt(curM.totalIncome)}</span><span><b>${MONTHS[mIdx]} ব্যয়:</b> ${fmt(curM.expense)}</span><span><b>${MONTHS[mIdx]} নিট:</b> ${fmt(curM.net)}</span><span><b>বার্ষিক মোট আয়:</b> ${fmt(ie.totalIncome)}</span><span><b>বার্ষিক মোট ব্যয়:</b> ${fmt(ie.totalExpense)}</span><span><b>বার্ষিক নিট:</b> ${fmt(ie.net)}</span>`;
+const admEl = document.getElementById("adminAdmissionFee"); if (admEl && document.activeElement !== admEl) admEl.value = ie.admissionFee;
+document.getElementById("ieSummary").innerHTML = `<span><b>${MONTHS[mIdx]} আয়:</b> ${fmt(curM.totalIncome)}</span><span><b>${MONTHS[mIdx]} ব্যয়:</b> ${fmt(curM.expense)}</span><span><b>${MONTHS[mIdx]} নিট:</b> ${fmt(curM.net)}</span><span><b>ভর্তি ফি:</b> ${fmt(ie.admissionFee)}</span><span><b>বার্ষিক মোট আয়:</b> ${fmt(ie.totalIncome)}</span><span><b>বার্ষিক মোট ব্যয়:</b> ${fmt(ie.totalExpense)}</span><span><b>বার্ষিক নিট:</b> ${fmt(ie.net)}</span>`;
 document.getElementById("incList").innerHTML = (adminState.incomesByMonth[mIdx]||[]).length ? adminState.incomesByMonth[mIdx].map((x,i)=>`<div class="ie-item"><span>${x.title} — <b>${fmt(x.amount)}</b></span><button class="del-btn" onclick="removeIEItem('inc',${mIdx},${i})">মুছুন</button></div>`).join("") : `<div class="hint">কোনো আয় নেই।</div>`;
 document.getElementById("expList").innerHTML = (adminState.expensesByMonth[mIdx]||[]).length ? adminState.expensesByMonth[mIdx].map((x,i)=>`<div class="ie-item"><span>${x.title} — <b>${fmt(x.amount)}</b></span><button class="del-btn" onclick="removeIEItem('exp',${mIdx},${i})">মুছুন</button></div>`).join("") : `<div class="hint">কোনো ব্যয় নেই।</div>`;
 document.getElementById("ieMonthlyBody").innerHTML = ie.monthly.map(row=>`<tr><td><b>${MONTHS[row.monthIdx]}</b> (${MONTHS_BN[row.monthIdx]})</td><td class="num">${fmt(row.memberCollection)}</td><td class="num">${fmt(row.extraIncome)}</td><td class="num"><b>${fmt(row.totalIncome)}</b></td><td class="num">${fmt(row.expense)}</td><td class="num"><b>${fmt(row.net)}</b></td></tr>`).join("");
-document.getElementById("ieMonthlyFoot").innerHTML = `<tr class="total-row"><td>মোট</td><td class="num">${fmt(ie.totalMemberCollection)}</td><td class="num">${fmt(ie.totalExtraIncome)}</td><td class="num">${fmt(ie.totalIncome)}</td><td class="num">${fmt(ie.totalExpense)}</td><td class="num">${fmt(ie.net)}</td></tr>`;
+document.getElementById("ieMonthlyFoot").innerHTML = `<tr class="total-row"><td>মোট (ভর্তি ফি: ${fmt(ie.admissionFee)})</td><td class="num">${fmt(ie.totalMemberCollection)}</td><td class="num">${fmt(ie.totalExtraIncome)}</td><td class="num"><b>${fmt(ie.totalIncome)}</b></td><td class="num">${fmt(ie.totalExpense)}</td><td class="num"><b>${fmt(ie.net)}</b></td></tr>`;
 }
 function addNotice() { const t=document.getElementById("newNoticeText").value.trim(); if(!t)return; adminState.notices.unshift({text:t,date:new Date().toLocaleDateString("en-GB").replace(/\//g,"-")}); document.getElementById("newNoticeText").value=""; setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800); }
 function delNotice(i) { adminState.notices.splice(i,1); setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(800); }
 function saveNoticesAndRules() { adminState.rules=document.getElementById("adminRulesTextarea").value.split("\n").map(s=>s.trim()).filter(Boolean); localStorage.setItem("ajsss_meta",JSON.stringify({notices:adminState.notices,rules:adminState.rules})); renderPortalMeta(adminState.notices,adminState.rules); adminSave(); }
 function downloadAllDetailsCSV() { if (!adminState) return; const year = document.getElementById("yearSelect").value, { rows } = computeAdminTotals(); const lines = [["নং","নাম","শেয়ার","বিগত জমা",...MONTHS_BN,"চলতি জমা","লভ্যাংশ","সর্বমোট"]]; rows.forEach(r => lines.push([r.m.no,r.m.name,r.m.shares,r.prev,...r.rec.months.map(md=>md.status==="Paid"?r.m.shares*adminState.shareRate:0),r.cur,Math.round(r.dividend),Math.round(r.grand)])); triggerDownload(`AJSSS_Full_Details_${year}.csv`, "\uFEFF" + lines.map(r=>r.map(csvEscape).join(",")).join("\n"), "text/csv;charset=utf-8;"); }
 function downloadAllDetailsExcel() { if (!adminState) return; const year = document.getElementById("yearSelect").value, { rows } = computeAdminTotals(); const mRows = rows.map(r => `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td>${r.prev}</td>${r.rec.months.map(md=>`<td>${md.status==="Paid"?r.m.shares*adminState.shareRate:0}</td>`).join("")}<td>${r.cur}</td><td>${Math.round(r.dividend)}</td><td>${Math.round(r.grand)}</td></tr>`).join(""); const xls = `<html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত</th>${MONTHS_BN.map(m=>`<th>${m}</th>`).join("")}<th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${mRows}</tbody></table></body></html>`; triggerDownload(`AJSSS_Full_Details_${year}.xls`, xls, "application/vnd.ms-excel;charset=utf-8;"); }
-function downloadFullReportPrint() { if (!adminState) { window.print(); return; } const year = document.getElementById("yearSelect").value, { rows, totalPrev, totalCur, ie } = computeAdminTotals(); const bodyRows = rows.map(r => `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td style="text-align:right">${fmt(r.prev)}</td><td style="text-align:right">${fmt(r.cur)}</td><td style="text-align:right">${fmt(r.dividend)}</td><td style="text-align:right"><b>${fmt(r.grand)}</b></td></tr>`).join(""); openPrintableWindow(`সম্পূর্ণ বার্ষিক রিপোর্ট (${year})`, `<p><b>মোট সদস্য:</b> ${rows.length} | <b>বিগত জমা:</b> ${fmt(totalPrev)} | <b>চলতি জমা:</b> ${fmt(totalCur)} | <b>মোট ব্যয়:</b> ${fmt(ie.totalExpense)} | <b>নিট স্থিতি:</b> ${fmt(ie.net)}</p><table><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত</th><th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${bodyRows}</tbody></table>`); }
+function downloadFullReportPrint() { if (!adminState) { window.print(); return; } const year = document.getElementById("yearSelect").value, { rows, totalPrev, totalCur, ie } = computeAdminTotals(); const bodyRows = rows.map(r => `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td style="text-align:right">${fmt(r.prev)}</td><td style="text-align:right">${fmt(r.cur)}</td><td style="text-align:right">${fmt(r.dividend)}</td><td style="text-align:right"><b>${fmt(r.grand)}</b></td></tr>`).join(""); openPrintableWindow(`সম্পূর্ণ বার্ষিক রিপোর্ট (${year})`, `<p><b>মোট সদস্য:</b> ${rows.length} | <b>বিগত জমা:</b> ${fmt(totalPrev)} | <b>চলতি জমা:</b> ${fmt(totalCur)} | <b>ভর্তি ফি:</b> ${fmt(ie.admissionFee)} | <b>মোট ব্যয়:</b> ${fmt(ie.totalExpense)} | <b>নিট স্থিতি:</b> ${fmt(ie.net)}</p><table><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত</th><th>চলতি</th><th>লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${bodyRows}</tbody></table>`); }
 
 Object.assign(window, {
 togglePinEye, doLogin, doLogout, onYearChange, enablePushNotifications,
@@ -1681,7 +1719,7 @@ clearSelectedMonthData, setMonthField,
 editMemberPhone, editMemberInfo, sendWhatsAppForReq, approvePayment,
 switchAdminTab, toggleSavingsCell, updatePrevYear,
 renderAdminSavings, renderAdminMonthly, renderAdminIE,
-addIncome, addExpense, removeIEItem,
+updateAdminAdmissionFee, addIncome, addExpense, removeIEItem,
 addNotice, delNotice, saveNoticesAndRules,
 downloadAllDetailsCSV, downloadAllDetailsExcel, downloadFullReportPrint
 });
