@@ -169,6 +169,8 @@ td.prev-input-cell input { width: 88px; text-align: right; padding: 4px 6px; fon
 .hint { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .add-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; background: var(--sub); padding: 10px; border-radius: 10px; margin-bottom: 12px; }
 .pay-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.pay-field { display: flex; flex-direction: column; gap: 4px; }
+.pay-field label { font-size: 11.5px; font-weight: 700; color: var(--primary); }
 .ie-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 12px; }
 .ie-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc; }
 .ie-card h4 { margin: 0 0 8px; color: var(--primary); }
@@ -354,6 +356,8 @@ body { background: #fff; }
 <div class="panel">
 <h3>💳 পেমেন্ট জমা দিন (অ্যাডমিন অনুমোদনের জন্য)</h3>
 <div class="pay-form-grid">
+<div class="pay-field">
+<label for="payMonthBtn">মাস</label>
 <div class="multi-month-box" id="payMonthBox">
 <button type="button" class="multi-month-btn" id="payMonthBtn" onclick="togglePayMonthMenu()">মাস নির্বাচন করুন (January) ▾</button>
 <div class="multi-month-menu" id="payMonthMenu">
@@ -371,17 +375,41 @@ body { background: #fff; }
 <label class="multi-month-opt"><input type="checkbox" value="11" onchange="onPayMonthChange()" /> December (ডিসেম্বর)</label>
 </div>
 </div>
+</div>
+<div class="pay-field">
+<label for="payAmount">সঞ্চয় / শেয়ার জমা</label>
 <input id="payAmount" type="number" placeholder="পরিমাণ (৳)" />
-<input id="payAdmissionFee" type="number" placeholder="ভর্তি ফি (৳)" value="0" />
-<input id="payDue" type="number" placeholder="Due Amount (৳)" value="0" />
-<input id="payFee" type="number" placeholder="Transaction Fee (৳)" value="0" />
+</div>
+<div class="pay-field">
+<label for="payAdmissionFee">ভর্তি ফি</label>
+<input id="payAdmissionFee" type="number" placeholder="ভর্তি ফি (৳)" />
+</div>
+<div class="pay-field">
+<label for="payDue">বকেয়া (Due)</label>
+<input id="payDue" type="number" placeholder="Due Amount (৳)" />
+</div>
+<div class="pay-field">
+<label for="payFee">লেনদেন ফি</label>
+<input id="payFee" type="number" placeholder="Transaction Fee (৳)" />
+</div>
+<div class="pay-field">
+<label for="payMethod">পেমেন্ট মাধ্যম</label>
 <select id="payMethod">
 <option value="Bank">Bank</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option>
 <option value="Rocket">Rocket</option><option value="Bank Transfer">Bank Transfer</option><option value="Cash">Cash</option>
 </select>
+</div>
+<div class="pay-field">
+<label for="payTrx">Transaction ID / Ref</label>
 <input id="payTrx" type="text" placeholder="Transaction ID / Ref" />
+</div>
+<div class="pay-field">
+<label for="payDate">পেমেন্টের তারিখ</label>
 <input id="payDate" type="date" />
+</div>
+<div class="pay-field" style="justify-content:flex-end;">
 <button class="btn-primary" onclick="submitPaymentRequest()">পেমেন্ট রিকোয়েস্ট পাঠান</button>
+</div>
 </div>
 <div class="msg" id="payReqMsg" style="color:var(--secondary);text-align:left;"></div>
 </div>
@@ -1205,7 +1233,7 @@ const verifySnap = await getDoc(yearRef);
 const verifyReqs = verifySnap.exists() && Array.isArray(verifySnap.data().paymentRequests) ? verifySnap.data().paymentRequests : [];
 if (!verifyReqs.some(r => r.id === reqId)) throw new Error("Firestore Rules বা নেটওয়ার্কের কারণে রিকোয়েস্ট সংরক্ষিত হয়নি।");
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(verifyReqs));
-document.getElementById("payAmount").value = ""; document.getElementById("payAdmissionFee").value = "0"; document.getElementById("payTrx").value = "";
+document.getElementById("payAmount").value = ""; document.getElementById("payAdmissionFee").value = ""; document.getElementById("payDue").value = ""; document.getElementById("payFee").value = ""; document.getElementById("payTrx").value = "";
 msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত ও যাচাইকৃত হয়েছে!";
 renderMemberPayReqs(verifyReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
 await notifyPushWorker(
