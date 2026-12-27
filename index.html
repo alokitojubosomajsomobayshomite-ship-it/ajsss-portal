@@ -196,6 +196,24 @@ padding: 10px 14px; margin-bottom: 12px; display: none; align-items: center; jus
 .notif-list-mini { display: flex; flex-direction: column; gap: 4px; }
 .notif-chip { background: rgba(255,255,255,0.75); padding: 4px 8px; border-radius: 8px; font-size: 12px; }
 .tab-badge { background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 10.5px; margin-left: 5px; display: none; }
+.modal-backdrop {
+display: none; position: fixed; inset: 0; z-index: 10000;
+background: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 14px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+background: #fff; border: 2px solid var(--secondary); border-radius: 16px;
+width: 100%; max-width: 520px; overflow: hidden; box-shadow: 0 20px 44px rgba(0,0,0,0.3);
+}
+.modal-hdr {
+background: linear-gradient(125deg, var(--primary), var(--secondary));
+color: #fff; padding: 12px 16px; font-weight: 800; font-size: 15px;
+display: flex; justify-content: space-between; align-items: center;
+}
+.modal-body { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-body label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--text); }
+.modal-body label.full { grid-column: 1 / -1; }
+.modal-ftr { padding: 0 16px 16px; display: flex; justify-content: flex-end; gap: 8px; }
 .toast-stack {
 position: fixed; right: 16px; bottom: 16px; z-index: 9999;
 display: flex; flex-direction: column; gap: 10px; max-width: 360px;
@@ -213,7 +231,7 @@ to { transform: translateY(0); opacity: 1; }
 }
 @media print {
 body { background: #fff; }
-.hero-header, .top-bar, .tabs, .add-box, .hint, .controls, .del-btn, .portal-footer, .toast-stack { display: none !important; }
+.hero-header, .top-bar, .tabs, .add-box, .hint, .controls, .del-btn, .portal-footer, .toast-stack, .modal-backdrop { display: none !important; }
 .wrap { display: block !important; max-width: 100%; padding: 0; margin: 0; }
 .panel { border: none; box-shadow: none; padding: 0; }
 }
@@ -534,6 +552,42 @@ body { background: #fff; }
 </div>
 </div>
 
+<div class="modal-backdrop" id="editReqModal" onclick="if(event.target===this)closeEditReqModal()">
+<div class="modal-card">
+<div class="modal-hdr">
+<span>✏️ পেমেন্ট রিকোয়েস্ট এডিট</span>
+<button type="button" class="del-btn" onclick="closeEditReqModal()">✕</button>
+</div>
+<div class="modal-body">
+<input type="hidden" id="editReqId" />
+<label>পরিমাণ (৳)<input type="number" id="editReqAmount" /></label>
+<label>ভর্তি ফি (৳)<input type="number" id="editReqAdmissionFee" /></label>
+<label>Due Amount (৳)<input type="number" id="editReqDue" /></label>
+<label>Transaction Fee (৳)<input type="number" id="editReqFee" /></label>
+<label>মাধ্যম
+<select id="editReqMethod">
+<option value="Bank">Bank</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option>
+<option value="Rocket">Rocket</option><option value="Bank Transfer">Bank Transfer</option><option value="Cash">Cash</option>
+</select>
+</label>
+<label>অবস্থা
+<select id="editReqStatus">
+<option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+</select>
+</label>
+<label>TrxID<input type="text" id="editReqTrx" /></label>
+<label>তারিখ<input type="date" id="editReqDate" /></label>
+<label class="full">মাস (একাধিক মাস সিলেক্ট করা যাবে)
+<div id="editReqMonthsBox" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:8px;"></div>
+</label>
+</div>
+<div class="modal-ftr">
+<button type="button" class="btn-danger" onclick="closeEditReqModal()">বাতিল</button>
+<button type="button" class="btn-teal" onclick="saveEditedPaymentRequest()">সেভ করুন</button>
+</div>
+</div>
+</div>
+
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
 <footer class="portal-footer">© 2026 আলোকিত যুব সমাজ সমবায় সমিতি • ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</footer>
@@ -816,12 +870,18 @@ records[key].months = Array.from({length:12}, (_, i) => (prevMonths && prevMonth
 }
 });
 const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
+const incomesByMonth = toMonthArray(base.incomesByMonth);
+const expensesByMonth = toMonthArray(base.expensesByMonth);
+const paymentRequests = Array.isArray(base.paymentRequests) ? base.paymentRequests : [];
+const approvedAdmSum = paymentRequests
+  .filter(r => r && r.status === "Approved")
+  .reduce((s, r) => s + (Number(r.admissionFee) || 0), 0);
+const admissionFee = Number.isFinite(Number(base.admissionFee)) ? Number(base.admissionFee) : approvedAdmSum;
 return {
 members, records,
-incomesByMonth: toMonthArray(base.incomesByMonth),
-expensesByMonth: toMonthArray(base.expensesByMonth),
-admissionFee: Number(base.admissionFee) || 0,
-paymentRequests: Array.isArray(base.paymentRequests) ? base.paymentRequests : [],
+incomesByMonth, expensesByMonth,
+admissionFee,
+paymentRequests,
 adminNotifications: Array.isArray(base.adminNotifications) ? base.adminNotifications : [],
 memberNotifications: Array.isArray(base.memberNotifications) ? base.memberNotifications : [],
 shareRate: Number(base.shareRate) || 2000,
@@ -967,7 +1027,8 @@ const r = data.records[rk];
 if (!r) return;
 totalBase += (Number(r.prevYear)||0) + (r.months||[]).filter(md => md && md.status === "Paid").length * (Number(mem.shares)||0) * rate;
 });
-const divPool = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0) + (Number(data.admissionFee) || 0);
+// ভর্তি ফি লভ্যাংশে অন্তর্ভুক্ত নয় (শুধু অতিরিক্ত আয় থেকে লভ্যাংশ)
+const divPool = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0);
 const dividend = totalBase > 0 ? ((prevTotal + curTotal) / totalBase) * divPool : 0;
 const grandTotal = prevTotal + curTotal + dividend;
 lastMemberStatement = { year, member: m, rec, rate, months, curTotal, prevTotal, dividend, grandTotal };
@@ -1595,22 +1656,88 @@ const msg = [
 ].join("\n");
 window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 }
+
+function openEditReqModal(reqId) {
+if (!adminState) return;
+const r = (adminState.paymentRequests || []).find(x => x.id === reqId);
+if (!r) return;
+const selectedMonths = new Set(Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(Number) : [Number(r.monthIdx) || 0]);
+document.getElementById("editReqId").value = r.id;
+document.getElementById("editReqAmount").value = Number(r.amount) || 0;
+document.getElementById("editReqAdmissionFee").value = Number(r.admissionFee) || 0;
+document.getElementById("editReqDue").value = Number(r.dueAmount) || 0;
+document.getElementById("editReqFee").value = Number(r.txFee) || 0;
+document.getElementById("editReqMethod").value = r.method || "Bank";
+document.getElementById("editReqStatus").value = r.status || "Pending";
+document.getElementById("editReqTrx").value = r.trxId || "";
+document.getElementById("editReqDate").value = r.date || new Date().toISOString().slice(0,10);
+document.getElementById("editReqMonthsBox").innerHTML = MONTHS.map((mName, i) =>
+`<label style="flex-direction:row;align-items:center;gap:4px;font-size:12px;cursor:pointer;"><input type="checkbox" value="${i}" ${selectedMonths.has(i) ? "checked" : ""} />${mName}</label>`
+).join("");
+document.getElementById("editReqModal").classList.add("open");
+}
+function closeEditReqModal() {
+document.getElementById("editReqModal").classList.remove("open");
+}
+async function saveEditedPaymentRequest() {
+if (!adminState) return;
+const reqId = document.getElementById("editReqId").value;
+const list = Array.isArray(adminState.paymentRequests) ? adminState.paymentRequests : [];
+const r = list.find(x => x.id === reqId);
+if (!r) return;
+
+const checkedMonths = Array.from(document.querySelectorAll("#editReqMonthsBox input[type='checkbox']:checked")).map(cb => Number(cb.value)).sort((a,b)=>a-b);
+const monthIndices = checkedMonths.length ? checkedMonths : [Number(r.monthIdx) || 0];
+const prevStatus = r.status;
+const prevAdm = prevStatus === "Approved" ? (Number(r.admissionFee) || 0) : 0;
+
+r.monthIndices = monthIndices;
+r.monthIdx = monthIndices[0];
+r.amount = Number(document.getElementById("editReqAmount").value) || 0;
+r.admissionFee = Number(document.getElementById("editReqAdmissionFee").value) || 0;
+r.dueAmount = Number(document.getElementById("editReqDue").value) || 0;
+r.txFee = Number(document.getElementById("editReqFee").value) || 0;
+r.method = document.getElementById("editReqMethod").value;
+r.status = document.getElementById("editReqStatus").value;
+r.trxId = document.getElementById("editReqTrx").value.trim();
+r.date = document.getElementById("editReqDate").value || r.date;
+
+const newAdm = r.status === "Approved" ? (Number(r.admissionFee) || 0) : 0;
+// Double counting এড়াতে শুধু admissionFee-এর পার্থক্য একবারই আপডেট করা হচ্ছে
+adminState.admissionFee = Math.max(0, (Number(adminState.admissionFee) || 0) - prevAdm + newAdm);
+
+const rec = getRec(r.memberNo);
+if (r.status === "Approved") {
+monthIndices.forEach(mIdx => { rec.months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId }; });
+} else if (prevStatus === "Approved") {
+monthIndices.forEach(mIdx => { rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" }; });
+}
+
+const year = document.getElementById("yearSelect").value;
+localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
+closeEditReqModal();
+setPill("অসংরক্ষিত পরিবর্তন");
+renderAdminAll();
+await adminSave();
+showInAppToast("আপডেট সম্পন্ন", "পেমেন্ট রিকোয়েস্ট এডিট ও সেভ হয়েছে।", "success");
+}
+
 async function approvePayment(reqId, decision) {
 if (!adminState) return;
 const year = document.getElementById("yearSelect").value, list = Array.isArray(adminState.paymentRequests) ? adminState.paymentRequests : [], r = list.find(x => x.id === reqId); if (!r) return;
 const prevStatus = r.status;
+const admFee = Number(r.admissionFee) || 0;
 r.status = decision;
 const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx];
-if (decision === "Approved") {
 const rec = getRec(r.memberNo);
+if (decision === "Approved") {
 targetMonths.forEach(mIdx => { rec.months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId }; });
-const admFee = Number(r.admissionFee) || 0;
 if (admFee > 0 && prevStatus !== "Approved") {
-const mIdx = Number(targetMonths[0]) || 0;
-adminState.incomesByMonth[mIdx] = adminState.incomesByMonth[mIdx] || [];
-adminState.incomesByMonth[mIdx].push({ title: `ভর্তি ফি (সদস্য ${r.memberNo})`, amount: admFee });
 adminState.admissionFee = (Number(adminState.admissionFee) || 0) + admFee;
 }
+} else if (prevStatus === "Approved" && admFee > 0) {
+adminState.admissionFee = Math.max(0, (Number(adminState.admissionFee) || 0) - admFee);
+targetMonths.forEach(mIdx => { rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" }; });
 }
 adminState.paymentRequests = list; localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
 adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
@@ -1641,7 +1768,8 @@ const rate = Number(document.getElementById("shareRate").value) || 2000, ie = co
 let totalPrev = 0, totalCur = 0;
 const rows = adminState.members.map(m => { const rec = getRec(m.no), prev = Number(rec.prevYear)||0, cur = rec.months.filter(md => md.status === "Paid").length * m.shares * rate; totalPrev += prev; totalCur += cur; return { m, rec, prev, cur, base: prev+cur }; });
 const totalBase = totalPrev + totalCur;
-const divPool = ie.totalExtraIncome + (Number(adminState?.admissionFee) || 0);
+// ভর্তি ফি লভ্যাংশে অন্তর্ভুক্ত নয়
+const divPool = ie.totalExtraIncome;
 rows.forEach(r => { r.dividend = totalBase>0?(r.base/totalBase)*divPool:0; r.grand = r.base+r.dividend; });
 return { rows, totalPrev, totalCur, ie };
 }
@@ -1681,7 +1809,7 @@ function renderAdminApprovals() {
 const reqs = adminState.paymentRequests || [];
 document.getElementById("adminApprovalBody").innerHTML = reqs.length ? reqs.map(r => {
 const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending"), mLbl = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(i => MONTHS[i]).join(', ') : MONTHS[r.monthIdx];
-return `<tr><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span></td><td><button class="btn-teal" onclick="approvePayment('${r.id}','Approved')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected')">Reject</button></td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}')">WhatsApp</button> <button type="button" class="del-btn" onclick="editMemberPhone('${r.memberNo}')">নম্বর</button></td></tr>`;
+return `<tr><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span></td><td><button class="btn-gold" onclick="openEditReqModal('${r.id}')">Edit</button> <button class="btn-teal" onclick="approvePayment('${r.id}','Approved')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected')">Reject</button></td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}')">WhatsApp</button> <button type="button" class="del-btn" onclick="editMemberPhone('${r.memberNo}')">নম্বর</button></td></tr>`;
 }).join("") : `<tr><td colspan="11">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
 }
 function updateAdminAdmissionFee(val) {
@@ -1716,7 +1844,7 @@ markAdminNotifsRead, markMemberNotifsRead,
 downloadReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF,
 adminLoad, adminSave, addMemberWithPin, viewMemberPin, resetMemberPassword,
 clearSelectedMonthData, setMonthField,
-editMemberPhone, editMemberInfo, sendWhatsAppForReq, approvePayment,
+editMemberPhone, editMemberInfo, sendWhatsAppForReq, openEditReqModal, closeEditReqModal, saveEditedPaymentRequest, approvePayment,
 switchAdminTab, toggleSavingsCell, updatePrevYear,
 renderAdminSavings, renderAdminMonthly, renderAdminIE,
 updateAdminAdmissionFee, addIncome, addExpense, removeIEItem,
