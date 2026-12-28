@@ -671,6 +671,8 @@ body { background: #fff; }
 <label>প্রতি শেয়ার (৳): <input id="shareRate" type="number" value="2000" onchange="syncRateFromMonthly()" /></label>
 <input id="searchInput" type="text" placeholder="নাম বা নং..." oninput="renderAdminMonthly()" />
 <button type="button" class="btn-danger" onclick="clearSelectedMonthData()">নির্বাচিত মাস ক্লিয়ার</button>
+<button type="button" class="btn-gold" onclick="copyDueListWhatsApp()">📋 বকেয়া WhatsApp কপি</button>
+<button type="button" class="btn-teal" onclick="downloadDueListPNG()">🖼️ বকেয়া তালিকা PNG</button>
 </div>
 <div class="table-wrap">
 <table>
@@ -742,6 +744,10 @@ body { background: #fff; }
 <h3>📢 নোটিশ ও নিয়মাবলী আপডেট</h3>
 <div class="controls" style="margin-bottom:10px;">
 <input id="newNoticeText" type="text" placeholder="নতুন নোটিশ লিখুন..." style="min-width:260px;" />
+<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+<input type="checkbox" id="sendNoticePushCheck" checked />
+সব সদস্যকে পুশ দিন
+</label>
 <button class="btn-primary" onclick="addNotice()">+ নোটিশ যোগ</button>
 </div>
 <div id="adminNoticeList" style="margin-bottom:14px;"></div>
@@ -1339,8 +1345,8 @@ const cloudReqs = Array.isArray(data.paymentRequests) ? data.paymentRequests : [
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(cloudReqs));
 renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo).trim() === String(m.no || memberNo).trim()));
 memberCloudNotifs = Array.isArray(data.memberNotifications) ? data.memberNotifications : [];
-memberCloudNotifs.filter(n => String(n.memberNo).trim() === String(m.no || memberNo).trim() && !n.read).forEach(n => {
-if (n.id && !lastNotifIds.has(n.id)) { lastNotifIds.add(n.id); showBrowserNotification("AJSSS পেমেন্ট আপডেট", n.message, "success"); }
+memberCloudNotifs.filter(n => (String(n.memberNo).trim() === String(m.no || memberNo).trim() || String(n.memberNo).trim() === "ALL") && !n.read).forEach(n => {
+if (n.id && !lastNotifIds.has(n.id)) { lastNotifIds.add(n.id); showBrowserNotification("AJSSS আপডেট", n.message, "success"); }
 });
 renderMemberNotifications(m.no || memberNo);
 loadMemberProfileDoc(m.no || memberNo);
@@ -1376,7 +1382,7 @@ adminState.adminNotifications = (adminState.adminNotifications || []).map(n => (
 renderAdminNotifications(); await adminSave();
 }
 function renderMemberNotifications(mNo) {
-const list = (memberCloudNotifs || []).filter(n => String(n.memberNo).trim() === String(mNo).trim() && !n.read);
+const list = (memberCloudNotifs || []).filter(n => (String(n.memberNo).trim() === String(mNo).trim() || String(n.memberNo).trim() === "ALL") && !n.read);
 const banner = document.getElementById("memberNotifBanner");
 if (!banner) return;
 if (!list.length) { banner.style.display = "none"; return; }
@@ -1385,7 +1391,7 @@ banner.innerHTML = `<div class="notif-list-mini">${list.slice(0,5).map(n => `<di
 }
 async function markMemberNotifsRead(mNo) {
 const year = document.getElementById("yearSelect").value;
-memberCloudNotifs = (memberCloudNotifs || []).map(n => String(n.memberNo).trim() === String(mNo).trim() ? { ...n, read: true } : n);
+memberCloudNotifs = (memberCloudNotifs || []).map(n => (String(n.memberNo).trim() === String(mNo).trim() || String(n.memberNo).trim() === "ALL") ? { ...n, read: true } : n);
 renderMemberNotifications(mNo);
 try { await setDoc(doc(db, "years", String(year)), { memberNotifications: memberCloudNotifs.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true }); } catch (e) {}
 }
@@ -1749,6 +1755,75 @@ const receiptUrl = `${location.origin}${location.pathname}?receipt=${encodeURICo
 const msg = `🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*\nসম্মানিত *${r.memberName}* (${toBnDigits(r.memberNo)}), আপনার ${fmt(r.amount)} পেমেন্ট (${r.status})। রসিদ: ${receiptUrl}`;
 window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 }
+
+function getDueMembersForSelectedMonth() {
+const mIdx = Number(document.getElementById("monthSelect").value);
+const rate = Number(document.getElementById("shareRate").value) || 2000;
+const year = document.getElementById("yearSelect").value;
+const list = (adminState?.members || [])
+.map((m) => {
+const md = getRec(m.no).months?.[mIdx] || { status: "Due" };
+const dueAmt = (Number(m.shares) || 0) * rate;
+return { no: m.no, name: m.name, shares: Number(m.shares) || 1, status: md.status || "Due", dueAmt };
+})
+.filter((x) => x.status !== "Paid");
+return { year, mIdx, rate, list };
+}
+
+async function copyDueListWhatsApp() {
+if (!adminState) return;
+const { year, mIdx, list } = getDueMembersForSelectedMonth();
+if (!list.length) { showInAppToast("বকেয়া নেই", `${MONTHS_BN[mIdx]} ${year} মাসে কারো বকেয়া নেই।`, "success"); return; }
+const totalDue = list.reduce((s, x) => s + x.dueAmt, 0);
+const text = [
+`🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*`,
+`📌 *বকেয়া তালিকা — ${MONTHS_BN[mIdx]} ${toBnDigits(year)}*`,
+`মোট বকেয়া সদস্য: *${toBnDigits(list.length)} জন* | মোট বকেয়া: *৳${toBnDigits(totalDue.toLocaleString("en-IN"))}*`,
+`────────────────────`,
+...list.map((x, idx) => `${toBnDigits(idx + 1)}. *${x.name}* (নং: ${toBnDigits(x.no)}) — ৳${toBnDigits(x.dueAmt.toLocaleString("en-IN"))}`),
+`────────────────────`,
+`অনুগ্রহ করে সময়মতো সঞ্চয় জমা দিন।`
+].join("\n");
+try { await navigator.clipboard.writeText(text); showInAppToast("কপি হয়েছে", "WhatsApp গ্রুপে পেস্ট করার জন্য বকেয়া তালিকা কপি হয়েছে।", "success"); }
+catch (e) { prompt("এই টেক্সট কপি করুন:", text); }
+}
+
+async function downloadDueListPNG() {
+if (!adminState) return;
+const { year, mIdx, list } = getDueMembersForSelectedMonth();
+if (!list.length) { showInAppToast("বকেয়া নেই", `${MONTHS_BN[mIdx]} ${year} মাসে কারো বকেয়া নেই।`, "success"); return; }
+const rowH = 44, headerH = 190, footerH = 85, W = 1000, H = headerH + list.length * rowH + footerH;
+const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext("2d");
+ctx.fillStyle = "#f8fafc"; ctx.fillRect(0, 0, W, H);
+const grad = ctx.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, "#042826"); grad.addColorStop(1, "#0f6e56");
+ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 130);
+ctx.fillStyle = "#d4af37"; ctx.fillRect(0, 130, W, 6);
+ctx.fillStyle = "#ffffff"; ctx.font = "900 32px 'Segoe UI', Arial, sans-serif"; ctx.fillText("আলোকিত যুব সমাজ সমবায় সমিতি", 36, 56);
+ctx.fillStyle = "#fef08a"; ctx.font = "700 22px 'Segoe UI', Arial, sans-serif"; ctx.fillText(`বকেয়া তালিকা — ${MONTHS_BN[mIdx]} ${toBnDigits(year)} (মোট: ${toBnDigits(list.length)} জন)`, 36, 98);
+ctx.fillStyle = "#073b3a"; ctx.fillRect(36, 150, W - 72, 40);
+ctx.fillStyle = "#ffffff"; ctx.font = "800 18px 'Segoe UI', Arial, sans-serif";
+ctx.fillText("ক্রমিক", 52, 176); ctx.fillText("নং", 140, 176); ctx.fillText("সদস্যের নাম", 240, 176);
+ctx.textAlign = "right"; ctx.fillText("বকেয়া (৳)", W - 52, 176);
+const totalDue = list.reduce((s, x) => s + x.dueAmt, 0);
+list.forEach((item, i) => {
+const y = headerH + i * rowH;
+ctx.textAlign = "left"; ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#eef7f3"; ctx.fillRect(36, y, W - 72, rowH);
+ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(36, y, W - 72, rowH);
+ctx.fillStyle = "#0f172a"; ctx.font = "700 18px 'Segoe UI', Arial, sans-serif";
+ctx.fillText(toBnDigits(i + 1), 52, y + 28); ctx.fillText(toBnDigits(item.no), 140, y + 28); ctx.fillText(item.name, 240, y + 28);
+ctx.textAlign = "right"; ctx.fillStyle = "#991b1b"; ctx.font = "800 18px 'Segoe UI', Arial, sans-serif";
+ctx.fillText(`৳${toBnDigits(item.dueAmt.toLocaleString("en-IN"))}`, W - 52, y + 28);
+});
+const fy = headerH + list.length * rowH + 12;
+ctx.textAlign = "left"; ctx.fillStyle = "#073b3a"; ctx.fillRect(36, fy, W - 72, 48);
+ctx.fillStyle = "#ffffff"; ctx.font = "900 20px 'Segoe UI', Arial, sans-serif"; ctx.fillText("সর্বমোট বকেয়া", 56, fy + 31);
+ctx.textAlign = "right"; ctx.fillStyle = "#fef08a"; ctx.fillText(`৳${toBnDigits(totalDue.toLocaleString("en-IN"))}`, W - 56, fy + 31);
+const link = document.createElement("a"); link.download = `Due_List_${MONTHS[mIdx]}_${year}.png`; link.href = canvas.toDataURL("image/png");
+document.body.appendChild(link); link.click(); link.remove();
+showInAppToast("PNG প্রস্তুত", `Due_List_${MONTHS[mIdx]}_${year}.png ডাউনলোড হয়েছে।`, "success");
+}
+
 function openEditReqModal(reqId) {
 if (!adminState) return;
 const r = (adminState.paymentRequests || []).find(x => x.id === reqId); if (!r) return;
@@ -1895,7 +1970,26 @@ document.getElementById("expList").innerHTML = (adminState.expensesByMonth[mIdx]
 document.getElementById("ieMonthlyBody").innerHTML = ie.monthly.map(row=>`<tr><td><b>${MONTHS[row.monthIdx]}</b> (${MONTHS_BN[row.monthIdx]})</td><td class="num">${fmt(row.memberCollection)}</td><td class="num">${fmt(row.extraIncome)}</td><td class="num"><b>${fmt(row.totalIncome)}</b></td><td class="num">${fmt(row.expense)}</td><td class="num"><b>${fmt(row.net)}</b></td></tr>`).join("");
 document.getElementById("ieMonthlyFoot").innerHTML = `<tr class="total-row"><td>মোট</td><td class="num">${fmt(ie.totalMemberCollection)}</td><td class="num">${fmt(ie.totalExtraIncome)}</td><td class="num"><b>${fmt(ie.totalIncome)}</b></td><td class="num">${fmt(ie.totalExpense)}</td><td class="num"><b>${fmt(ie.cumulativeNet)}</b></td></tr>`;
 }
-function addNotice() { const t=document.getElementById("newNoticeText").value.trim(); if(!t)return; adminState.notices.unshift({text:t,date:new Date().toLocaleDateString("en-GB").replace(/\//g,"-")}); document.getElementById("newNoticeText").value=""; renderAdminAll(); scheduleAutoSave(800); }
+async function addNotice() {
+const input = document.getElementById("newNoticeText");
+const t = input.value.trim();
+if (!t) return;
+const dateStr = new Date().toLocaleDateString("en-GB").replace(/\//g, "-");
+adminState.notices.unshift({ text: t, date: dateStr });
+input.value = "";
+const sendPush = document.getElementById("sendNoticePushCheck")?.checked !== false;
+if (sendPush) {
+adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
+adminState.memberNotifications.unshift({ id: "NT-" + Date.now(), memberNo: "ALL", message: `নতুন নোটিশ: ${t}`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false });
+}
+appendAuditLog("নতুন নোটিশ", t + (sendPush ? " (পুশ পাঠানো হয়েছে)" : ""));
+renderAdminAll();
+await adminSave();
+if (sendPush) {
+await notifyPushWorker("AJSSS নতুন নোটিশ", t, `${location.origin}${location.pathname}`, { role: "all" });
+showInAppToast("নোটিশ পুশ", "সব সদস্যের ফোনে নোটিফিকেশন পাঠানো হয়েছে।", "success");
+}
+}
 function delNotice(i) { adminState.notices.splice(i,1); renderAdminAll(); scheduleAutoSave(800); }
 function saveNoticesAndRules() { adminState.rules=document.getElementById("adminRulesTextarea").value.split("\n").map(s=>s.trim()).filter(Boolean); localStorage.setItem("ajsss_meta",JSON.stringify({notices:adminState.notices,rules:adminState.rules})); renderPortalMeta(adminState.notices,adminState.rules); adminSave(); }
 function downloadAllDetailsCSV() { if (!adminState) return; const year = document.getElementById("yearSelect").value, { rows } = computeAdminTotals(); const lines = [["নং","নাম","শেয়ার","বিগত জমা","বিগত লভ্যাংশ",...MONTHS_BN,"চলতি জমা","চলতি লভ্যাংশ","সর্বমোট"]]; rows.forEach(r => lines.push([r.m.no,r.m.name,r.m.shares,Math.round(r.prev),Math.round(r.prevDividend),...r.rec.months.map(md=>md.status==="Paid"?r.m.shares*adminState.shareRate:0),Math.round(r.cur),Math.round(r.dividend),Math.round(r.grand)])); triggerDownload(`AJSSS_Full_Details_${year}.csv`, "\uFEFF" + lines.map(r=>r.map(csvEscape).join(",")).join("\n"), "text/csv;charset=utf-8;"); }
@@ -1912,6 +2006,7 @@ downloadReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF, downloa
 adminLoad, adminSave, addMemberWithPin, viewMemberPin, resetMemberPassword,
 clearSelectedMonthData, setMonthField,
 editMemberPhone, editMemberInfo, sendDueReminderWhatsApp, sendWhatsAppForReq,
+copyDueListWhatsApp, downloadDueListPNG,
 openEditReqModal, closeEditReqModal, saveEditedPaymentRequest, approvePayment,
 switchAdminTab, toggleSavingsCell, updatePrevYear, updatePrevDividend,
 renderAdminSavings, renderAdminMonthly, renderAdminYearly, renderAdminIE,
