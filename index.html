@@ -38,7 +38,7 @@ display: inline-block; background: rgba(255,255,255,0.14); border: 1px solid rgb
 color: #fef08a; padding: 4px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
 }
 .portal-shell {
-max-width: 1360px; margin: 22px auto; padding: 0 14px 36px;
+max-width: 1360px; margin: 22px auto; padding: 0 14px 20px;
 display: grid; grid-template-columns: 300px minmax(340px, 440px) 320px;
 gap: 18px; align-items: start; justify-content: center;
 }
@@ -106,6 +106,74 @@ margin-top: 14px; background: #dcfce7; border: 1px solid #86efac; color: #14532d
 border-radius: 10px; padding: 10px; text-align: center; font-size: 12.5px; font-weight: 700;
 }
 .msg { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; text-align: center; font-weight: 700; }
+
+/* Payment Method Banner on Login Screen */
+.payment-banner-wrap { max-width: 1360px; margin: 0 auto 20px; padding: 0 14px; }
+.payment-banner {
+position: relative;
+background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 55%, #eff6ff 100%);
+border: 3px solid var(--secondary);
+border-radius: 22px;
+padding: 20px 22px;
+box-shadow: 0 14px 34px rgba(7, 59, 58, 0.14);
+overflow: hidden;
+}
+.payment-banner::before {
+content: "";
+position: absolute; inset: 0 0 auto 0; height: 8px;
+background: linear-gradient(90deg, #dc2626 0%, #1d4ed8 35%, #16a34a 70%, var(--gold) 100%);
+}
+.pb-top {
+display: flex; align-items: center; justify-content: space-between;
+gap: 14px; flex-wrap: wrap; border-bottom: 2px solid #cbd5e1; padding-bottom: 14px;
+}
+.pb-brand { display: flex; align-items: center; gap: 14px; }
+.pb-brand img {
+width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+border: 3px solid var(--gold); background: #fff;
+}
+.pb-title { margin: 0; font-size: 22px; font-weight: 900; color: var(--primary); }
+.pb-bank { font-size: 18px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+.pb-badge {
+background: #0284c7; color: #fff; padding: 8px 14px; border-radius: 12px;
+font-size: 13px; font-weight: 800;
+}
+.pb-grid {
+display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+gap: 12px; margin-top: 16px;
+}
+.pb-row {
+background: #fff; border: 1.5px solid #cbd5e1; border-left: 5px solid #0284c7;
+border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between;
+align-items: center; gap: 10px;
+}
+.pb-lbl { font-size: 12.5px; font-weight: 800; color: #073b3a; }
+.pb-val { font-size: 14.5px; font-weight: 900; color: #0f172a; text-align: right; }
+.pb-bottom {
+display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+gap: 12px; margin-top: 14px;
+}
+.pb-help {
+background: #fdf2f8; border: 1.5px solid #f472b6; border-radius: 14px;
+padding: 12px 16px; font-size: 13px; font-weight: 700; color: #831843;
+}
+.pb-wallet {
+background: #fff; border: 1.5px solid #16a34a; border-radius: 14px;
+padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center;
+justify-content: space-between; gap: 10px;
+}
+.pb-wallet-tags { display: flex; gap: 8px; align-items: center; font-weight: 900; font-size: 15px; }
+.tag-bkash { background: #fce7f3; color: #be185d; padding: 4px 10px; border-radius: 8px; }
+.tag-nagad { background: #ffedd5; color: #c2410c; padding: 4px 10px; border-radius: 8px; }
+.pb-wallet-num { font-size: 20px; font-weight: 900; color: var(--primary); }
+.pb-footer-note {
+margin-top: 12px; text-align: center; font-size: 13px; font-weight: 800; color: var(--primary);
+}
+.copy-btn {
+background: #eef2ff; color: #1e3a8a; border: 1px solid #93c5fd;
+padding: 4px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+}
+
 .value-bar { max-width: 1360px; margin: 0 auto 24px; padding: 0 14px; }
 .value-inner {
 background: #fff; border: 1px solid var(--border); border-radius: 14px;
@@ -310,6 +378,65 @@ body { background: #fff; }
 </div>
 </div>
 </div>
+
+<!-- Payment Method Banner on Login Screen -->
+<div class="payment-banner-wrap">
+<div class="payment-banner">
+<div class="pb-top">
+<div class="pb-brand">
+<img src="logo.png" alt="আলোকিত যুব সমাজ সমবায় সমিতি" />
+<div>
+<h2 class="pb-title">আলোকিত যুবসমাজ সমবায় সমিতি</h2>
+<div class="pb-bank">🏦 PUBALI BANK PLC.</div>
+</div>
+</div>
+<div class="pb-badge">💳 অফিসিয়াল পেমেন্ট মাধ্যম</div>
+</div>
+
+<div class="pb-grid">
+<div class="pb-row">
+<div><div class="pb-lbl">A/C Title</div><div class="pb-val">KAUSAR MADBER &amp; SURMA AKTER</div></div>
+<button type="button" class="copy-btn" onclick="copyText('KAUSAR MADBER & SURMA AKTER', this)">কপি</button>
+</div>
+<div class="pb-row">
+<div><div class="pb-lbl">A/C Number</div><div class="pb-val">4205101062783</div></div>
+<button type="button" class="copy-btn" onclick="copyText('4205101062783', this)">কপি</button>
+</div>
+<div class="pb-row">
+<div><div class="pb-lbl">Branch Name</div><div class="pb-val">Bhojeshwar Bazar<br/><span style="font-size:11.5px;font-weight:700;color:#475569;">(Former Naria SME/Krishi)</span></div></div>
+</div>
+<div class="pb-row">
+<div><div class="pb-lbl">Routing Number</div><div class="pb-val">175860591</div></div>
+<button type="button" class="copy-btn" onclick="copyText('175860591', this)">কপি</button>
+</div>
+<div class="pb-row">
+<div><div class="pb-lbl">SWIFT Code</div><div class="pb-val">PUBABDDDH</div></div>
+<button type="button" class="copy-btn" onclick="copyText('PUBABDDDH', this)">কপি</button>
+</div>
+</div>
+
+<div class="pb-bottom">
+<div class="pb-help">
+#NB: For any query please call:<br/>
+📞 (+88) 01917-704749 &nbsp;or IP: (+88) 09612825121
+</div>
+<div class="pb-wallet">
+<div class="pb-wallet-tags">
+<span class="tag-bkash">বিকাশ</span>
+<span>|</span>
+<span class="tag-nagad">নগদ</span>
+</div>
+<div style="display:flex;align-items:center;gap:8px;">
+<span class="pb-wallet-num">01351336374</span>
+<button type="button" class="copy-btn" onclick="copyText('01351336374', this)">কপি</button>
+</div>
+</div>
+</div>
+
+<div class="pb-footer-note">একতা • উন্নয়ন • সমৃদ্ধি</div>
+</div>
+</div>
+
 <div class="value-bar">
 <div class="value-inner">
 <div class="value-item"><b>✅ স্বচ্ছতা</b><span>আমাদের অঙ্গীকার</span></div>
@@ -631,6 +758,16 @@ if (d) d.textContent = "তারিখ: " + now.toLocaleDateString("en-GB", { d
 }
 setInterval(updateClock, 1000);
 updateClock();
+function copyText(txt, btn) {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(txt).catch(() => {});
+}
+if (btn) {
+const prev = btn.textContent;
+btn.textContent = "কপিড ✓";
+setTimeout(() => { btn.textContent = prev; }, 1400);
+}
+}
 window.addEventListener("error", (e) => {
 const msg = e?.message || "";
 if (/ResizeObserver|Script error/i.test(msg)) return;
