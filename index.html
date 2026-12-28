@@ -1524,41 +1524,150 @@ const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.
 const monthLabel = monthIndices.map(i => MONTHS[i] || "").filter(Boolean).join(", ") || "-";
 const qtyMonths = Math.max(1, monthIndices.length);
 const amount = Number(r.amount) || (qtyMonths * shares * rate);
+const unitAmt = Math.round(amount / qtyMonths);
 const admissionAmt = Number(r.admissionFee) || 0, dueAmt = Number(r.dueAmount) || 0, feeAmt = Number(r.txFee) || 0;
 const totalAmt = amount + admissionAmt + dueAmt + feeAmt;
 const fmtBnNum = (n) => toBnDigits(Math.round(Number(n) || 0).toLocaleString("en-IN"));
 const loadImg = (src) => new Promise((res) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => res(img); img.onerror = () => res(null); img.src = src; });
 const [logo, sig] = await Promise.all([loadImg(LOGO_SRC), loadImg(SIGNATURE_SRC)]);
-const W = 1240, H = 1754, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H; const ctx = canvas.getContext("2d");
-ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-ctx.fillStyle = "#1d4ed8"; ctx.fillRect(0, 0, W, 22); ctx.fillStyle = "#dc2626"; ctx.fillRect(0, 0, 260, 22); ctx.fillRect(W - 260, 0, 260, 22);
-ctx.fillStyle = "#1d4ed8"; ctx.fillRect(0, H - 26, W, 26); ctx.fillStyle = "#dc2626"; ctx.fillRect(70, H - 52, 240, 26);
+
+const W = 1240, H = 1754;
+const canvas = document.createElement("canvas");
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext("2d");
+
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, W, H);
+
+// টপ ও বটম লাল-নীল স্ট্রিপ (41217.png স্টাইল)
+ctx.fillStyle = "#1d4ed8";
+ctx.fillRect(0, 0, W, 18);
+ctx.fillStyle = "#dc2626";
+ctx.fillRect(0, 0, 220, 18);
+ctx.fillRect(W - 220, 0, 220, 18);
+ctx.fillStyle = "#1d4ed8";
+ctx.fillRect(0, H - 22, W, 22);
+ctx.fillStyle = "#dc2626";
+ctx.fillRect(82, H - 48, 235, 26);
+
 const drawText = (text, x, y, maxW, size, align = "left", weight = "700", color = "#0f172a") => {
-ctx.save(); ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillStyle = color; let fs = size; const str = String(text ?? "");
-while (fs > 14) { ctx.font = `${weight} ${fs}px 'Segoe UI', Arial, sans-serif`; if (ctx.measureText(str).width <= maxW) break; fs -= 1; }
+ctx.save(); ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillStyle = color;
+let fs = size; const str = String(text ?? "");
+while (fs > 14) {
+ctx.font = `${weight} ${fs}px 'Segoe UI', Arial, sans-serif`;
+if (ctx.measureText(str).width <= maxW) break;
+fs -= 1;
+}
 ctx.fillText(str, x, y); ctx.restore();
 };
-if (logo) { ctx.save(); ctx.beginPath(); ctx.arc(135, 155, 86, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 49, 69, 172, 172); ctx.restore(); }
-drawText("আলোকিত যুব সমাজ", 250, 108, 660, 56, "left", "900", "#073b3a");
-drawText("সমবায় সমিতি", 250, 168, 660, 54, "left", "900", "#073b3a");
-drawText("ভোজেশ্বর, নড়িয়া, শরীয়তপুর।", 250, 222, 660, 32, "left", "800", "#0f172a");
-drawText("📞 ০১৩৫১৩৩৬৩৭৪", 285, 272, 420, 34, "left", "900", "#073b3a");
-drawRoundedRect(ctx, 935, 78, 255, 138, 20); ctx.fillStyle = "#0284c7"; ctx.fill();
-drawText("সদস্য পেমেন্ট", 1062, 124, 230, 36, "center", "900", "#ffffff");
-drawText("রসিদ", 1062, 174, 230, 38, "center", "900", "#ffffff");
-drawText(`সদস্যের নাম: ${r.memberName || "-"}`, 52, 478, 565, 34, "left", "800", "#0f172a");
-drawText(`সদস্য নং: ${toBnDigits(r.memberNo)} • শেয়ার: ${toBnDigits(shares)} টি`, 52, 586, 620, 32, "left", "800", "#073b3a");
-drawText(`তারিখ: ${r.date || "-"} • মাস: ${monthLabel} • ${r.method || "-"}`, 725, 486, 465, 26, "left", "800", "#0f172a");
-drawText(`সঞ্চয় জমা (${toBnDigits(year)}) — ${monthLabel}`, 68, 792, 610, 26, "left", "700", "#0f172a");
-drawText(`৳${fmtBnNum(amount)}`, 1170, 792, 165, 28, "right", "900", "#073b3a");
-drawText(`ভর্তি ফি: ৳${fmtBnNum(admissionAmt)} | বকেয়া: ৳${fmtBnNum(dueAmt)} | ফি: ৳${fmtBnNum(feeAmt)}`, 595, 960, 590, 26, "left", "800", "#0f172a");
-drawText(`সর্বমোট: ৳${fmtBnNum(totalAmt)}`, 1170, 1140, 420, 38, "right", "900", "#0284c7");
-const verifyUrl = `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}`;
-drawText(`রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}`, 52, 1387, 860, 24, "left", "700", "#1e293b");
-drawText(`যাচাই লিংক: ${verifyUrl}`, 52, 1435, 860, 20, "left", "700", "#0284c7");
-if (sig) ctx.drawImage(sig, 895, 1395, 250, 92);
-drawText("অনুমোদিত স্বাক্ষর", 1020, 1540, 300, 26, "center", "800", "#0f172a");
-const link = document.createElement("a"); link.download = `Receipt_${r.memberNo}_${r.id}.png`; link.href = canvas.toDataURL("image/png");
+
+const drawBox = (x, y, w, h, r, strokeColor, fillColor = "#ffffff", lw = 3) => {
+drawRoundedRect(ctx, x, y, w, h, r);
+ctx.fillStyle = fillColor; ctx.fill();
+ctx.lineWidth = lw; ctx.strokeStyle = strokeColor; ctx.stroke();
+};
+
+// হেডার লোগো + সমিতির নাম + নীল রসিদ ব্যাজ
+if (logo) {
+ctx.save(); ctx.beginPath(); ctx.arc(138, 165, 86, 0, Math.PI * 2); ctx.clip();
+ctx.drawImage(logo, 52, 79, 172, 172); ctx.restore();
+}
+drawText("আলোকিত যুব সমাজ", 252, 118, 640, 56, "left", "900", "#073b3a");
+drawText("সমবায় সমিতি", 252, 176, 640, 54, "left", "900", "#073b3a");
+drawText("ভোজেশ্বর, নড়িয়া, শরীয়তপুর।", 252, 230, 640, 31, "left", "800", "#0f172a");
+drawText("📞 ০১৩৫১৩৩৬৩৭৪", 300, 282, 420, 33, "left", "900", "#073b3a");
+
+drawBox(935, 86, 250, 148, 22, "#0284c7", "#0284c7", 0);
+drawText("সদস্য পেমেন্ট", 1060, 136, 225, 34, "center", "900", "#ffffff");
+drawText("রসিদ", 1060, 188, 225, 38, "center", "900", "#ffffff");
+
+// বাঁদিক ও ডানদিকের বিভাজক রেখা
+ctx.strokeStyle = "#0284c7";
+ctx.lineWidth = 4;
+ctx.beginPath(); ctx.moveTo(735, 365); ctx.lineTo(735, 650); ctx.stroke();
+
+// বাঁদিক: সদস্যের নাম বক্স + নম্বর/শেয়ার
+drawText("সদস্যের নাম", 54, 398, 400, 32, "left", "800", "#0f172a");
+drawBox(54, 444, 645, 116, 24, "#0284c7", "#ffffff", 3.5);
+drawText(r.memberName || "-", 84, 502, 590, 44, "left", "800", "#0f172a");
+drawText(`সদস্য নম্বর:   ${toBnDigits(r.memberNo)}`, 54, 616, 330, 32, "left", "800", "#0f172a");
+drawText(`শেয়ার নম্বর: ${toBnDigits(shares)} টি`, 392, 616, 315, 32, "left", "800", "#0f172a");
+
+// ডানদিক: রসিদের তারিখ / জমার মাস / পেমেন্ট পদ্ধতি
+const metaRows = [
+["রসিদের তারিখ", r.date || "-", 368],
+["জমার মাস", monthLabel, 480],
+["পেমেন্ট পদ্ধতি", r.method || "-", 592]
+];
+metaRows.forEach(([lbl, val, y]) => {
+drawText(lbl, 762, y + 36, 215, 30, "left", "800", "#0284c7");
+drawBox(980, y, 206, 72, 16, "#0284c7", "#ffffff", 3);
+drawText(val, 1083, y + 36, 186, 26, "center", "800", "#0f172a");
+});
+
+// টেবিল হেডার ও সারি (41217.png স্টাইল)
+const tX = 54, tY = 700, tW = 1132;
+drawBox(tX, tY, tW, 248, 26, "#0284c7", "#ffffff", 3.5);
+ctx.save();
+drawRoundedRect(ctx, tX, tY, tW, 132, 24);
+ctx.fillStyle = "#0284c7"; ctx.fill();
+ctx.restore();
+
+const cols = [
+{ lbl: "বিবরণ", x: tX + 26, w: 540, align: "left" },
+{ lbl: "পরিমাণ\n(মাস)", x: tX + 675, w: 150, align: "center" },
+{ lbl: "একক মূল্য\n(টাকা)", x: tX + 865, w: 175, align: "center" },
+{ lbl: "মোট টাকা", x: tX + tW - 26, w: 210, align: "right" }
+];
+cols.forEach(c => {
+if (c.lbl.includes("\n")) {
+const [l1, l2] = c.lbl.split("\n");
+drawText(l1, c.x, tY + 46, c.w, 30, c.align, "800", "#ffffff");
+drawText(l2, c.x, tY + 86, c.w, 30, c.align, "800", "#ffffff");
+} else {
+drawText(c.lbl, c.x, tY + 66, c.w, 32, c.align, "800", "#ffffff");
+}
+});
+
+const rY = tY + 132;
+drawText(`সঞ্চয় / শেয়ার জমা (${toBnDigits(year)}) — ${monthLabel}`, tX + 22, rY + 58, 595, 25, "left", "700", "#0f172a");
+drawText(toBnDigits(qtyMonths), tX + 675, rY + 58, 120, 28, "center", "800", "#0f172a");
+drawText(`৳${fmtBnNum(unitAmt)}`, tX + 865, rY + 58, 165, 28, "center", "800", "#0f172a");
+drawText(`৳${fmtBnNum(amount)}`, tX + tW - 22, rY + 58, 195, 28, "right", "900", "#0f172a");
+
+// বাঁদিক: পেমেন্ট পদ্ধতি ও পেমেন্টের অবস্থা পিল
+drawText("পেমেন্ট পদ্ধতি", 54, 1042, 320, 34, "left", "800", "#0f172a");
+drawBox(54, 1086, 260, 74, 24, "#0284c7", "#ffffff", 3);
+drawText(r.method || "-", 184, 1123, 225, 32, "center", "800", "#0f172a");
+
+drawText("পেমেন্টের অবস্থা", 54, 1246, 320, 34, "left", "800", "#0f172a");
+drawBox(54, 1290, 260, 74, 37, "#16a34a", "#ffffff", 3);
+drawText("✓ পরিশোধিত", 184, 1327, 225, 30, "center", "800", "#16a34a");
+
+// ডানদিক: বকেয়া টাকা / লেনদেন ফি / সর্বমোট টাকা বার
+const sumBars = [
+["বকেয়া টাকা", `৳${fmtBnNum(dueAmt)}`, 1002, "#e2e8f0", "#0f172a"],
+["লেনদেন ফি", `৳${fmtBnNum(feeAmt)}`, 1110, "#cbd5e1", "#0f172a"],
+["সর্বমোট টাকা", `৳${fmtBnNum(totalAmt)}`, 1218, "#0284c7", "#ffffff"]
+];
+sumBars.forEach(([lbl, val, y, bg, fg]) => {
+drawBox(548, y, 638, 86, 10, bg, bg, 0);
+drawText(lbl, 574, y + 43, 320, 34, "left", "800", fg);
+drawText(val, 1162, y + 43, 260, 34, "right", "900", fg);
+});
+
+// নিচে নোট ও স্বাক্ষর
+drawText("নোট:", 54, 1515, 130, 42, "left", "900", "#0f172a");
+drawText(`রসিদ: ${r.id} • TrxID: ${r.trxId || "-"}`, 188, 1518, 690, 26, "left", "700", "#1e293b");
+
+if (sig) ctx.drawImage(sig, 895, 1435, 255, 105);
+ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.moveTo(875, 1552); ctx.lineTo(1185, 1552); ctx.stroke();
+drawText("অনুমোদিত স্বাক্ষর", 1030, 1592, 280, 28, "center", "800", "#0f172a");
+
+const link = document.createElement("a");
+link.download = `Receipt_${r.memberNo}_${r.id}.png`;
+link.href = canvas.toDataURL("image/png");
 document.body.appendChild(link); link.click(); link.remove();
 showInAppToast("রসিদ প্রস্তুত", `Receipt_${r.memberNo}_${r.id}.png ডাউনলোড হয়েছে।`, "success");
 }
@@ -1669,7 +1778,7 @@ members: nextState.members, records: nextState.records,
 incomesByMonth: toMonthMap(nextState.incomesByMonth), expensesByMonth: toMonthMap(nextState.expensesByMonth),
 admissionFee: 0, prevExpense: nextState.prevExpense, prevNetBalance: nextState.prevNetBalance, openingBalance: nextState.openingBalance,
 paymentRequests: nextState.paymentRequests || [], adminNotifications: [], memberNotifications: [], auditLogs: [],
-shareRate: nextState.shareRate, notices: adminState.notices || [], rules: adminState.rules || [], carriedOverFrom: String(fromYear), updatedAt: new Date().toISOString()
+shareRate: nextState.shareRate, notices: nextState.notices || [], rules: nextState.rules || [], carriedOverFrom: String(fromYear), updatedAt: new Date().toISOString()
 }, { merge: true });
 appendAuditLog("ক্যারিওভার", `${fromYear} → ${toYear} ক্যারিওভার সম্পন্ন।`);
 await adminSave();
