@@ -600,7 +600,6 @@ body { background: #fff; }
 <button class="tab-btn" id="tab-yearly" onclick="switchAdminTab('yearly')">লভ্যাংশ ও সিমুলেটর</button>
 <button class="tab-btn" id="tab-ie" onclick="switchAdminTab('ie')">আয় / ব্যয়</button>
 <button class="tab-btn" id="tab-notices" onclick="switchAdminTab('notices')">নোটিশ ও নিয়মাবলী</button>
-<button class="tab-btn" id="tab-audit" onclick="switchAdminTab('audit')">অডিট লগ</button>
 </div>
 <div class="notif-banner" id="adminNotifBanner"></div>
 <div class="kpi-grid" id="adminKpis"></div>
@@ -755,16 +754,6 @@ body { background: #fff; }
 <textarea id="adminRulesTextarea" rows="5" style="width:100%;"></textarea>
 <div style="margin-top:10px;"><button class="btn-teal" onclick="saveNoticesAndRules()">সেভ ও প্রিভিউ আপডেট</button></div>
 </div>
-
-<div class="panel" id="admin-audit" style="display:none;">
-<h3>🕵️ অ্যাডমিন অ্যাক্টিভিটি / অডিট লগ</h3>
-<div class="table-wrap">
-<table>
-<thead><tr><th>সময়</th><th>অ্যাকশন</th><th>বিস্তারিত</th></tr></thead>
-<tbody id="adminAuditBody"></tbody>
-</table>
-</div>
-</div>
 </div>
 </div>
 
@@ -911,13 +900,6 @@ return `${normalized}@${AUTH_DOMAIN}`;
 function toAuthPassword(rawPass) {
 const p = String(rawPass || "").trim();
 return p.length >= 6 ? p : `ajsss_${p}`;
-}
-
-function appendAuditLog(action, detail) {
-if (!adminState) return;
-adminState.auditLogs = Array.isArray(adminState.auditLogs) ? adminState.auditLogs.slice() : [];
-adminState.auditLogs.unshift({ time: new Date().toLocaleString("en-GB"), action, detail });
-adminState.auditLogs = adminState.auditLogs.slice(0, 150);
 }
 
 function compressImageToDataUrl(file, maxSize = 240, quality = 0.78) {
@@ -1180,7 +1162,6 @@ carriedOverFrom: base.carriedOverFrom || "",
 paymentRequests,
 adminNotifications: Array.isArray(base.adminNotifications) ? base.adminNotifications : [],
 memberNotifications: Array.isArray(base.memberNotifications) ? base.memberNotifications : [],
-auditLogs: Array.isArray(base.auditLogs) ? base.auditLogs : [],
 shareRate: Number(base.shareRate) || 2000,
 notices: Array.isArray(base.notices) ? base.notices : (savedMeta?.notices || []),
 rules: Array.isArray(base.rules) ? base.rules : (savedMeta?.rules || [])
@@ -1301,7 +1282,7 @@ document.getElementById("savingsSubtitle").textContent = `বছর: ${y} | ভ�
 if (role === "admin") startAdminLiveSync(); else startMemberLiveSync();
 }
 function syncRateFromSavings() { document.getElementById("shareRate").value = document.getElementById("savingsRate").value; renderAdminAll(); scheduleAutoSave(800); }
-function syncRateFromMonthly() { document.getElementById("savingsRate").value = document.getElementById("shareRate").value; renderAdminAll(); scheduleAutoSave(800); }
+function syncRateFromMonthly() { document.getElementById("shareRate").value = document.getElementById("shareRate").value; renderAdminAll(); scheduleAutoSave(800); }
 
 function renderMemberFromData(year, data) {
 const rate = Number(data.shareRate) || 2000;
@@ -1449,7 +1430,6 @@ admissionFee: Number(baseData.admissionFee) || 0, prevExpense: Number(baseData.p
 prevNetBalance: Number(baseData.prevNetBalance) || 0, openingBalance: Number(baseData.openingBalance) || 0,
 paymentRequests: cloudReqs, adminNotifications: cloudNotifs.slice(0, 50),
 memberNotifications: (baseData.memberNotifications || []).slice(0, 100),
-auditLogs: (baseData.auditLogs || []).slice(0, 150),
 shareRate: baseData.shareRate, notices: baseData.notices || [], rules: baseData.rules || [],
 updatedAt: new Date().toISOString()
 }, { merge: true });
@@ -1608,9 +1588,7 @@ openPrintableWindow(`সদস্য স্টেটমেন্ট - ${s.member
 function downloadBackupJSON() {
 if (!adminState) return;
 const year = document.getElementById("yearSelect").value;
-appendAuditLog("JSON ব্যাকআপ", `${year} সালের ব্যাকআপ ডাউনলোড হয়েছে।`);
 triggerDownload(`AJSSS_Backup_${year}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), year, data: adminState }, null, 2), "application/json");
-scheduleAutoSave(400);
 }
 function startAdminLiveSync() {
 detachLiveYearListener();
@@ -1653,7 +1631,7 @@ admissionFee: Number(adminState.admissionFee) || 0, prevExpense: Number(adminSta
 prevNetBalance: Number(adminState.prevNetBalance) || 0, openingBalance: Number(adminState.openingBalance) || 0,
 carriedOverFrom: adminState.carriedOverFrom || "",
 paymentRequests: adminState.paymentRequests || [], adminNotifications: (adminState.adminNotifications || []).slice(0, 50),
-memberNotifications: (adminState.memberNotifications || []).slice(0, 100), auditLogs: (adminState.auditLogs || []).slice(0, 150),
+memberNotifications: (adminState.memberNotifications || []).slice(0, 100),
 shareRate: adminState.shareRate, notices: adminState.notices || [], rules: adminState.rules || [], updatedAt: new Date().toISOString()
 }, { merge: true });
 setPill("সেভ হয়েছে (Firebase)");
@@ -1683,10 +1661,9 @@ nextState.records[key] = { prevYear: r.base > 0 ? r.base : 0, prevDividend: r.ba
 await setDoc(nextRef, {
 members: nextState.members, records: nextState.records, incomesByMonth: toMonthMap(nextState.incomesByMonth), expensesByMonth: toMonthMap(nextState.expensesByMonth),
 admissionFee: 0, prevExpense: nextState.prevExpense, prevNetBalance: nextState.prevNetBalance, openingBalance: nextState.openingBalance,
-paymentRequests: nextState.paymentRequests || [], adminNotifications: [], memberNotifications: [], auditLogs: [],
+paymentRequests: nextState.paymentRequests || [], adminNotifications: [], memberNotifications: [],
 shareRate: nextState.shareRate, notices: nextState.notices || [], rules: nextState.rules || [], carriedOverFrom: String(fromYear), updatedAt: new Date().toISOString()
 }, { merge: true });
-appendAuditLog("ক্যারিওভার", `${fromYear} → ${toYear} ক্যারিওভার সম্পন্ন।`);
 await adminSave(); showInAppToast("ক্যারিওভার সম্পন্ন", `${fromYear} → ${toYear} ক্যারিওভার হয়েছে।`, "success");
 }
 
@@ -1704,7 +1681,6 @@ await setDoc(doc(db, "users", String(no)), { memberNo: String(no), email, name, 
 adminState.members.push({ no, name, phone, shares, status: "Due" });
 if (phone) setMemberPhone(no, phone);
 adminState.records[String(no)] = { prevYear: 0, prevDividend: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
-appendAuditLog("নতুন সদস্য", `${no} (${name}) যুক্ত হয়েছে।`);
 saveAndRenderPortalStats(adminState.members); renderAdminAll(); await adminSave();
 msg.style.color = "#166534"; msg.textContent = `সদস্য ${no} তৈরি ও সেভ হয়েছে!`;
 } catch (e) { msg.style.color = "#991b1b"; msg.textContent = "ব্যর্থ: " + (e.message || e); }
@@ -1724,7 +1700,6 @@ if (!adminState) return;
 const mIdx = Number(document.getElementById("monthSelect").value);
 if (!confirm(`${MONTHS_BN[mIdx]} মাসের সব তথ্য মুছে ফেলবেন?`)) return;
 adminState.members.forEach(m => { getRec(m.no).months[mIdx] = { date: "", method: "", status: "Due", remark: "" }; });
-appendAuditLog("মাস ক্লিয়ার", `${MONTHS[mIdx]} মাস ক্লিয়ার করা হয়েছে।`);
 setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(600);
 }
 function normalizeIntlPhone(raw) {
@@ -1847,7 +1822,6 @@ r.amount = Number(document.getElementById("editReqAmount").value) || 0; r.admiss
 r.dueAmount = Number(document.getElementById("editReqDue").value) || 0; r.txFee = Number(document.getElementById("editReqFee").value) || 0;
 r.method = document.getElementById("editReqMethod").value; r.status = document.getElementById("editReqStatus").value;
 r.trxId = document.getElementById("editReqTrx").value.trim(); r.date = document.getElementById("editReqDate").value || r.date;
-appendAuditLog("রিকোয়েস্ট এডিট", `${r.memberNo} (${r.id}) → ${r.status}`);
 closeEditReqModal(); renderAdminAll(); await adminSave();
 }
 async function approvePayment(reqId, decision) {
@@ -1861,7 +1835,6 @@ const monthText = targetMonths.map(i => MONTHS[i]).join(", ");
 const memberMsg = `${monthText} মাসের ${fmt(r.amount)} পেমেন্ট ${decision === "Approved" ? "অনুমোদিত হয়েছে" : "বাতিল হয়েছে"}।`;
 adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
 adminState.memberNotifications.unshift({ id: "MN-" + Date.now(), memberNo: String(r.memberNo).trim(), message: memberMsg, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false });
-appendAuditLog(`পেমেন্ট ${decision}`, `সদস্য ${r.memberNo} (${r.trxId})`);
 localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
 renderAdminAll(); await adminSave();
 const targetUrl = decision === "Approved" ? `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}` : `${location.origin}${location.pathname}`;
@@ -1872,7 +1845,7 @@ targetUrl,
 { role: "member", memberNo: r.memberNo }
 );
 }
-function switchAdminTab(t) { ["savings","monthly","approvals","yearly","ie","notices","audit"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
+function switchAdminTab(t) { ["savings","monthly","approvals","yearly","ie","notices"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
 function computeMonthlyIE() {
 const rate = Number(document.getElementById("shareRate").value) || 2000;
 const admissionFee = Number(adminState?.admissionFee) || 0, prevExpense = Number(adminState?.prevExpense) || 0, prevNetBalance = Number(adminState?.prevNetBalance) || 0;
@@ -1918,7 +1891,6 @@ document.getElementById("adminKpis").innerHTML = `<div class="kpi"><div class="l
 saveAndRenderPortalStats(adminState.members); renderAdminNotifications(); renderAdminSavings(); renderAdminMonthly(); renderAdminApprovals(); renderAdminYearly(); renderAdminIE();
 document.getElementById("adminNoticeList").innerHTML = (adminState.notices||[]).map((n,i)=>`<div class="ie-item"><span>${n.text} (${n.date})</span><button class="del-btn" onclick="delNotice(${i})">মুছুন</button></div>`).join("");
 document.getElementById("adminRulesTextarea").value = (adminState.rules||[]).join("\n");
-document.getElementById("adminAuditBody").innerHTML = (adminState.auditLogs||[]).length ? adminState.auditLogs.map(a => `<tr><td>${a.time}</td><td><b>${a.action}</b></td><td class="name-col">${a.detail}</td></tr>`).join("") : `<tr><td colspan="3">কোনো অডিট লগ নেই।</td></tr>`;
 }
 function toggleSavingsCell(mNo, mIdx) { const rec = getRec(mNo); if (!rec.months[mIdx]) return; rec.months[mIdx].status = rec.months[mIdx].status === "Paid" ? "Due" : "Paid"; if (rec.months[mIdx].status === "Paid" && !rec.months[mIdx].date) rec.months[mIdx].date = new Date().toISOString().slice(0,10); setPill("অসংরক্ষিত পরিবর্তন"); renderAdminAll(); scheduleAutoSave(600); }
 function updatePrevYear(mNo, val) { getRec(mNo).prevYear = Number(val)||0; renderAdminAll(); scheduleAutoSave(1200); }
@@ -1982,7 +1954,6 @@ if (sendPush) {
 adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
 adminState.memberNotifications.unshift({ id: "NT-" + Date.now(), memberNo: "ALL", message: `নতুন নোটিশ: ${t}`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false });
 }
-appendAuditLog("নতুন নোটিশ", t + (sendPush ? " (পুশ পাঠানো হয়েছে)" : ""));
 renderAdminAll();
 await adminSave();
 if (sendPush) {
