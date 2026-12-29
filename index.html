@@ -412,7 +412,7 @@ body { background: #fff; }
 <div class="login-hdr">🔐 লগইন করুন</div>
 <div class="login-body">
 <div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px;">
-সদস্য নং / মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে প্রবেশ করুন
+সদস্য নং / মোবাইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন
 </div>
 <label>সদস্য নং / মোবাইল (অথবা <code>admin</code>)</label>
 <div class="input-wrap"><input id="loginMemberNo" type="text" placeholder="উদাহরণ: 101 বা 017xxxxxxxx" /></div>
@@ -643,6 +643,7 @@ body { background: #fff; }
 <button class="tab-btn active" id="tab-savings" onclick="switchAdminTab('savings')">বার্ষিক সঞ্চয় (১২ মাস)</button>
 <button class="tab-btn" id="tab-monthly" onclick="switchAdminTab('monthly')">মাসিক রেজিস্টার</button>
 <button class="tab-btn" id="tab-approvals" onclick="switchAdminTab('approvals')">পেমেন্ট অনুমোদন<span class="tab-badge" id="adminNotifBadge">0</span></button>
+<button class="tab-btn" id="tab-investments" onclick="switchAdminTab('investments')">বিনিয়োগ</button>
 <button class="tab-btn" id="tab-yearly" onclick="switchAdminTab('yearly')">লভ্যাংশ ও সিমুলেটর</button>
 <button class="tab-btn" id="tab-ie" onclick="switchAdminTab('ie')">আয় / ব্যয়</button>
 <button class="tab-btn" id="tab-notices" onclick="switchAdminTab('notices')">নোটিশ ও নিয়মাবলী</button>
@@ -738,9 +739,34 @@ body { background: #fff; }
 </div>
 </div>
 
+<div class="panel" id="admin-investments" style="display:none;">
+<h3>💼 বিনিয়োগ পোর্টফোলিও ও মুনাফা</h3>
+<div class="add-box">
+<input id="invTitle" type="text" placeholder="প্রকল্প / খাতের নাম (যেমন: কৃষি, ব্যবসা)" />
+<input id="invAmount" type="number" placeholder="বিনিয়োগের পরিমাণ (৳)" />
+<input id="invDate" type="date" />
+<select id="invStatus">
+<option value="Active">Active (চলমান)</option>
+<option value="Completed">Completed (সম্পন্ন)</option>
+<option value="Pending">Pending (অপেক্ষমাণ)</option>
+</select>
+<input id="invProfit" type="number" placeholder="প্রাপ্ত মুনাফা / ফেরত (৳)" />
+<input id="invNote" type="text" placeholder="দায়িত্বপ্রাপ্ত / নোট" />
+<button class="btn-primary" onclick="addInvestment()">+ বিনিয়োগ যোগ</button>
+</div>
+<div class="kpi-grid" id="invKpis"></div>
+<div class="hint">বিনিয়োগের প্রাপ্ত মুনাফা স্বয়ংক্রিয়ভাবে <b>লভ্যাংশ ও সিমুলেটর</b> ট্যাবের বণ্টন পুলে যুক্ত হয়।</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>খাত / প্রকল্প</th><th>তারিখ</th><th>বিনিয়োগ (৳)</th><th>অবস্থা</th><th>প্রাপ্ত মুনাফা (৳)</th><th>নিট লাভ/ক্ষতি</th><th>নোট</th><th>অ্যাকশন</th></tr></thead>
+<tbody id="adminInvestmentBody"></tbody>
+</table>
+</div>
+</div>
+
 <div class="panel" id="admin-yearly" style="display:none;">
 <div class="controls" style="margin-bottom:10px;">
-<label>সিমুলেটর বোনাস/লভ্যাংশ পুল (৳): <input id="simPoolInput" type="number" placeholder="স্বয়ংক্রিয় অতিরিক্ত আয়" oninput="renderAdminYearly()" /></label>
+<label>সিমুলেটর বোনাস/লভ্যাংশ পুল (৳): <input id="simPoolInput" type="number" placeholder="স্বয়ংক্রিয় অতিরিক্ত আয় + বিনিয়োগ মুনাফা" oninput="renderAdminYearly()" /></label>
 <button type="button" class="btn-gold" onclick="document.getElementById('simPoolInput').value='';renderAdminYearly();">রিসেট</button>
 </div>
 <div class="table-wrap">
@@ -1196,6 +1222,7 @@ if (!records[key]) records[key] = { prevYear: 0, prevDividend: 0, months: Array.
 const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
 const incomesByMonth = toMonthArray(base.incomesByMonth);
 const expensesByMonth = toMonthArray(base.expensesByMonth);
+const investments = Array.isArray(base.investments) ? base.investments : [];
 const paymentRequests = Array.isArray(base.paymentRequests) ? base.paymentRequests : [];
 const approvedAdmSum = paymentRequests.filter(r => r && r.status === "Approved").reduce((s, r) => s + (Number(r.admissionFee) || 0), 0);
 const admissionFee = Number.isFinite(Number(base.admissionFee)) ? Number(base.admissionFee) : approvedAdmSum;
@@ -1203,7 +1230,7 @@ const prevExpense = Number(base.prevExpense) || 0;
 const prevNetBalance = Number.isFinite(Number(base.prevNetBalance)) ? Number(base.prevNetBalance) : (Number(base.openingBalance) || 0);
 const openingBalance = Number.isFinite(Number(base.openingBalance)) ? Number(base.openingBalance) : prevNetBalance;
 return {
-members, records, incomesByMonth, expensesByMonth,
+members, records, incomesByMonth, expensesByMonth, investments,
 admissionFee, prevExpense, prevNetBalance, openingBalance,
 carriedOverFrom: base.carriedOverFrom || "",
 paymentRequests,
@@ -1275,6 +1302,8 @@ function bootApp() {
 document.getElementById("loginScreen").style.display = "none";
 document.getElementById("appWrap").style.display = "block";
 document.getElementById("payDate").value = new Date().toISOString().slice(0,10);
+const invDateEl = document.getElementById("invDate");
+if (invDateEl && !invDateEl.value) invDateEl.value = new Date().toISOString().slice(0,10);
 if ("Notification" in window && Notification.permission === "granted") {
 const btn = document.getElementById("pushEnableBtn");
 if (btn) btn.textContent = "✅ Push চালু আছে";
@@ -1350,7 +1379,9 @@ if (!r) return;
 totalBase += Math.max(0, (Number(r.prevYear) || 0) + (r.months || []).filter(md => md && md.status === "Paid").length * (Number(mem.shares) || 0) * rate);
 });
 
-const divPool = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0);
+const extraInc = (data.incomesByMonth || []).reduce((sum, list) => sum + (Array.isArray(list) ? list.reduce((s, it) => s + (Number(it.amount)||0), 0) : 0), 0);
+const invProfit = (data.investments || []).reduce((s, it) => s + (Number(it.profit)||0), 0);
+const divPool = extraInc + invProfit;
 const curDividend = (memberBase > 0 && totalBase > 0) ? (memberBase / totalBase) * divPool : 0;
 const grandTotal = prevTotal + prevDividend + curTotal + curDividend;
 lastMemberStatement = { year, member: m, rec, rate, months, curTotal, prevTotal, prevDividend, curDividend, grandTotal };
@@ -1473,6 +1504,7 @@ const cloudNotifs = baseData.adminNotifications.slice(); cloudNotifs.unshift(new
 await setDoc(yearRef, {
 members: baseData.members, records: baseData.records,
 incomesByMonth: toMonthMap(baseData.incomesByMonth), expensesByMonth: toMonthMap(baseData.expensesByMonth),
+investments: baseData.investments || [],
 admissionFee: Number(baseData.admissionFee) || 0, prevExpense: Number(baseData.prevExpense) || 0,
 prevNetBalance: Number(baseData.prevNetBalance) || 0, openingBalance: Number(baseData.openingBalance) || 0,
 paymentRequests: cloudReqs, adminNotifications: cloudNotifs.slice(0, 50),
@@ -1719,6 +1751,7 @@ try {
 await setDoc(doc(db, "years", String(year)), {
 members: adminState.members, records: adminState.records,
 incomesByMonth: toMonthMap(adminState.incomesByMonth), expensesByMonth: toMonthMap(adminState.expensesByMonth),
+investments: adminState.investments || [],
 admissionFee: Number(adminState.admissionFee) || 0, prevExpense: Number(adminState.prevExpense) || 0,
 prevNetBalance: Number(adminState.prevNetBalance) || 0, openingBalance: Number(adminState.openingBalance) || 0,
 carriedOverFrom: adminState.carriedOverFrom || "",
@@ -1745,6 +1778,7 @@ const nextRef = doc(db, "years", String(toYear)), nextSnap = await getDoc(nextRe
 const nextState = nextSnap.exists() ? normalizeState(nextSnap.data()) : normalizeState({ members: adminState.members, shareRate: rate, notices: adminState.notices, rules: adminState.rules });
 nextState.members = adminState.members.map(m => ({ ...m })); nextState.shareRate = rate; nextState.admissionFee = 0;
 nextState.prevExpense = Number(ie.totalExpense) || 0; nextState.prevNetBalance = Number(ie.net) || 0; nextState.openingBalance = Number(ie.net) || 0; nextState.carriedOverFrom = String(fromYear);
+nextState.investments = (adminState.investments || []).filter(inv => inv.status === "Active").map(inv => ({ ...inv }));
 rows.forEach((r) => {
 const key = String(r.m.no);
 const existingMonths = nextState.records?.[key]?.months || Array.from({ length: 12 }, () => ({ date: "", method: "", status: "Due", remark: "" }));
@@ -1752,6 +1786,7 @@ nextState.records[key] = { prevYear: r.base > 0 ? r.base : 0, prevDividend: r.ba
 });
 await setDoc(nextRef, {
 members: nextState.members, records: nextState.records, incomesByMonth: toMonthMap(nextState.incomesByMonth), expensesByMonth: toMonthMap(nextState.expensesByMonth),
+investments: nextState.investments,
 admissionFee: 0, prevExpense: nextState.prevExpense, prevNetBalance: nextState.prevNetBalance, openingBalance: nextState.openingBalance,
 paymentRequests: nextState.paymentRequests || [], adminNotifications: [], memberNotifications: [],
 shareRate: nextState.shareRate, notices: nextState.notices || [], rules: nextState.rules || [], carriedOverFrom: String(fromYear), updatedAt: new Date().toISOString()
@@ -1937,7 +1972,7 @@ targetUrl,
 { role: "member", memberNo: r.memberNo }
 );
 }
-function switchAdminTab(t) { ["savings","monthly","approvals","yearly","ie","notices"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
+function switchAdminTab(t) { ["savings","monthly","approvals","investments","yearly","ie","notices"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
 function computeMonthlyIE() {
 const rate = Number(document.getElementById("shareRate").value) || 2000;
 const admissionFee = Number(adminState?.admissionFee) || 0, prevExpense = Number(adminState?.prevExpense) || 0, prevNetBalance = Number(adminState?.prevNetBalance) || 0;
@@ -1949,9 +1984,11 @@ const expense = (adminState.expensesByMonth[i]||[]).reduce((s,x)=>s+(Number(x.am
 return { monthIdx: i, memberCollection, extraIncome, totalIncome, expense, net: totalIncome - expense };
 });
 const totalMemberCollection = monthly.reduce((s,x)=>s+x.memberCollection,0), totalExtraIncome = monthly.reduce((s,x)=>s+x.extraIncome,0);
+const totalInvestmentProfit = (adminState?.investments || []).reduce((s,x)=>s+(Number(x.profit)||0),0);
+const totalInvestmentCapital = (adminState?.investments || []).reduce((s,x)=>s+(Number(x.amount)||0),0);
 const totalIncome = totalMemberCollection + totalExtraIncome + admissionFee, totalExpense = monthly.reduce((s,x)=>s+x.expense,0);
 const net = totalIncome - totalExpense;
-return { monthly, totalMemberCollection, totalExtraIncome, admissionFee, totalIncome, totalExpense, net, prevExpense, prevNetBalance, cumulativeNet: prevNetBalance + net };
+return { monthly, totalMemberCollection, totalExtraIncome, totalInvestmentProfit, totalInvestmentCapital, admissionFee, totalIncome, totalExpense, net, prevExpense, prevNetBalance, cumulativeNet: prevNetBalance + net };
 }
 function computeAdminTotals(overridePool = null) {
 const rate = Number(document.getElementById("shareRate").value) || 2000, ie = computeMonthlyIE();
@@ -1964,7 +2001,8 @@ totalPrev += prev; totalPrevDiv += prevDividend; totalCur += cur;
 return { m, rec, prev, prevDividend, cur, base };
 });
 const eligibleBase = rows.reduce((s, r) => s + (r.base > 0 ? r.base : 0), 0);
-const divPool = overridePool !== null ? Math.max(0, Number(overridePool)||0) : Math.max(0, Number(ie.totalExtraIncome)||0);
+const autoPool = Math.max(0, (Number(ie.totalExtraIncome)||0) + (Number(ie.totalInvestmentProfit)||0));
+const divPool = overridePool !== null ? Math.max(0, Number(overridePool)||0) : autoPool;
 rows.forEach(r => { r.dividend = (r.base > 0 && eligibleBase > 0 && divPool > 0) ? (r.base / eligibleBase) * divPool : 0; r.grand = r.base + r.prevDividend + r.dividend; });
 return { rows, totalPrev, totalPrevDiv, totalCur, ie, eligibleBase };
 }
@@ -1975,12 +2013,79 @@ const overridePool = (rawSim !== "" && rawSim !== undefined) ? Number(rawSim) : 
 const { rows } = computeAdminTotals(overridePool);
 document.getElementById("adminYearlyBody").innerHTML = rows.map(r => `<tr><td>${r.m.no}</td><td class="name-col">${r.m.name}</td><td>${r.m.shares}</td><td class="num">${fmt(r.prev)}</td><td class="num">${fmt(r.prevDividend)}</td><td class="num">${fmt(r.cur)}</td><td class="num">${fmt(r.dividend)}</td><td class="num"><b>${fmt(r.grand)}</b></td></tr>`).join("");
 }
+function addInvestment() {
+if (!adminState) return;
+const title = document.getElementById("invTitle").value.trim();
+const amount = Number(document.getElementById("invAmount").value) || 0;
+const date = document.getElementById("invDate").value || new Date().toISOString().slice(0,10);
+const status = document.getElementById("invStatus").value || "Active";
+const profit = Number(document.getElementById("invProfit").value) || 0;
+const note = document.getElementById("invNote").value.trim();
+if (!title || amount <= 0) { showInAppToast("তথ্য অসম্পূর্ণ", "প্রকল্পের নাম ও বিনিয়োগের পরিমাণ দিন।"); return; }
+adminState.investments = Array.isArray(adminState.investments) ? adminState.investments : [];
+adminState.investments.unshift({ id: "INV-" + Date.now(), title, amount, date, status, profit, note });
+document.getElementById("invTitle").value = "";
+document.getElementById("invAmount").value = "";
+document.getElementById("invProfit").value = "";
+document.getElementById("invNote").value = "";
+renderAdminAll(); scheduleAutoSave(600);
+}
+function updateInvestmentProfit(id, val) {
+if (!adminState) return;
+const inv = (adminState.investments || []).find(x => x.id === id);
+if (!inv) return;
+inv.profit = Number(val) || 0;
+renderAdminAll(); scheduleAutoSave(800);
+}
+function updateInvestmentStatus(id, status) {
+if (!adminState) return;
+const inv = (adminState.investments || []).find(x => x.id === id);
+if (!inv) return;
+inv.status = status;
+renderAdminAll(); scheduleAutoSave(600);
+}
+function removeInvestment(id) {
+if (!adminState) return;
+adminState.investments = (adminState.investments || []).filter(x => x.id !== id);
+renderAdminAll(); scheduleAutoSave(600);
+}
+function renderAdminInvestments() {
+const list = adminState?.investments || [];
+const totalCap = list.reduce((s, x) => s + (Number(x.amount)||0), 0);
+const totalProfit = list.reduce((s, x) => s + (Number(x.profit)||0), 0);
+const activeCount = list.filter(x => x.status === "Active").length;
+const kpis = document.getElementById("invKpis");
+if (kpis) {
+kpis.innerHTML = `
+<div class="kpi"><div class="lbl">মোট বিনিয়োগ</div><div class="val">${fmt(totalCap)}</div></div>
+<div class="kpi"><div class="lbl">প্রাপ্ত মুনাফা/ফেরত</div><div class="val">${fmt(totalProfit)}</div></div>
+<div class="kpi"><div class="lbl">চলমান প্রকল্প</div><div class="val">${activeCount} টি</div></div>
+<div class="kpi"><div class="lbl">মোট প্রকল্প</div><div class="val">${list.length} টি</div></div>
+`;
+}
+const body = document.getElementById("adminInvestmentBody");
+if (!body) return;
+if (!list.length) { body.innerHTML = `<tr><td colspan="8">কোনো বিনিয়োগ রেকর্ড নেই।</td></tr>`; return; }
+body.innerHTML = list.map(inv => {
+const cap = Number(inv.amount)||0, pr = Number(inv.profit)||0, netPl = pr - cap;
+return `<tr>
+<td class="name-col"><b>${inv.title}</b></td>
+<td>${inv.date || "-"}</td>
+<td class="num"><b>${fmt(cap)}</b></td>
+<td><select onchange="updateInvestmentStatus('${inv.id}',this.value)"><option value="Active" ${inv.status==='Active'?'selected':''}>Active</option><option value="Completed" ${inv.status==='Completed'?'selected':''}>Completed</option><option value="Pending" ${inv.status==='Pending'?'selected':''}>Pending</option></select></td>
+<td><input type="number" style="width:105px;text-align:right" value="${pr}" onchange="updateInvestmentProfit('${inv.id}',this.value)" /></td>
+<td class="num" style="color:${netPl>=0?'var(--paid-fg)':'var(--due-fg)'};font-weight:800">${fmt(netPl)}</td>
+<td>${inv.note || "-"}</td>
+<td><button class="del-btn" onclick="removeInvestment('${inv.id}')">মুছুন</button></td>
+</tr>`;
+}).join("");
+}
 function renderAdminAll() {
 if (!adminState) return;
 const { rows, totalPrev, totalPrevDiv, totalCur, ie } = computeAdminTotals(), pendingCount = (adminState.paymentRequests||[]).filter(r => r.status === "Pending").length;
 const totalShares = adminState.members.reduce((s, m) => s + (Number(m.shares)||0), 0);
-document.getElementById("adminKpis").innerHTML = `<div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div><div class="kpi"><div class="lbl">মোট শেয়ার</div><div class="val">${totalShares} টি</div></div><div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(totalPrev)}</div></div><div class="kpi"><div class="lbl">বিগত লভ্যাংশ</div><div class="val">${fmt(totalPrevDiv)}</div></div><div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div><div class="kpi"><div class="lbl">মোট ব্যয়</div><div class="val">${fmt(ie.totalExpense)}</div></div><div class="kpi"><div class="lbl">নিট স্থিতি</div><div class="val">${fmt(ie.net)}</div></div><div class="kpi"><div class="lbl">অপেক্ষমাণ অনুমোদন</div><div class="val">${pendingCount} টি</div></div>`;
-saveAndRenderPortalStats(adminState.members); renderAdminNotifications(); renderAdminSavings(); renderAdminMonthly(); renderAdminApprovals(); renderAdminYearly(); renderAdminIE();
+document.getElementById("adminKpis").innerHTML = `<div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div><div class="kpi"><div class="lbl">মোট শেয়ার</div><div class="val">${totalShares} টি</div></div><div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(totalPrev)}</div></div><div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div><div class="kpi"><div class="lbl">মোট বিনিয়োগ</div><div class="val">${fmt(ie.totalInvestmentCapital)}</div></div><div class="kpi"><div class="lbl">মোট ব্যয়</div><div class="val">${fmt(ie.totalExpense)}</div></div><div class="kpi"><div class="lbl">নিট স্থিতি</div><div class="val">${fmt(ie.net)}</div></div><div class="kpi"><div class="lbl">অপেক্ষমাণ অনুমোদন</div><div class="val">${pendingCount} টি</div></div>`;
+saveAndRenderPortalStats(adminState.members); renderAdminNotifications(); renderAdminSavings(); renderAdminMonthly(); renderAdminApprovals(); renderAdminInvestments(); renderAdminYearly(); renderAdminIE();
 document.getElementById("adminNoticeList").innerHTML = (adminState.notices||[]).map((n,i)=>`<div class="ie-item"><span>${n.text} (${n.date})</span><button class="del-btn" onclick="delNotice(${i})">মুছুন</button></div>`).join("");
 document.getElementById("adminRulesTextarea").value = (adminState.rules||[]).join("\n");
 }
@@ -2031,7 +2136,7 @@ function removeIEItem(type, mIdx, idx) { if(type==="inc")adminState.incomesByMon
 function renderAdminIE() {
 const mIdx = Number(document.getElementById("ieMonthSelect").value), ie = computeMonthlyIE(), curM = ie.monthly[mIdx];
 const admEl = document.getElementById("adminAdmissionFee"); if (admEl && document.activeElement !== admEl) admEl.value = ie.admissionFee;
-document.getElementById("ieSummary").innerHTML = `<span><b>${MONTHS[mIdx]} আয়:</b> ${fmt(curM.totalIncome)}</span><span><b>${MONTHS[mIdx]} ব্যয়:</b> ${fmt(curM.expense)}</span><span><b>${MONTHS[mIdx]} নিট:</b> ${fmt(curM.net)}</span><span><b>বার্ষিক মোট আয়:</b> ${fmt(ie.totalIncome)}</span><span><b>বার্ষিক মোট ব্যয়:</b> ${fmt(ie.totalExpense)}</span><span><b>সর্বমোট নিট স্থিতি:</b> ${fmt(ie.cumulativeNet)}</span>`;
+document.getElementById("ieSummary").innerHTML = `<span><b>${MONTHS[mIdx]} আয়:</b> ${fmt(curM.totalIncome)}</span><span><b>${MONTHS[mIdx]} ব্যয়:</b> ${fmt(curM.expense)}</span><span><b>${MONTHS[mIdx]} নিট:</b> ${fmt(curM.net)}</span><span><b>বিনিয়োগ মুনাফা:</b> ${fmt(ie.totalInvestmentProfit)}</span><span><b>বার্ষিক মোট আয়:</b> ${fmt(ie.totalIncome)}</span><span><b>বার্ষিক মোট ব্যয়:</b> ${fmt(ie.totalExpense)}</span><span><b>সর্বমোট নিট স্থিতি:</b> ${fmt(ie.cumulativeNet)}</span>`;
 document.getElementById("incList").innerHTML = (adminState.incomesByMonth[mIdx]||[]).length ? adminState.incomesByMonth[mIdx].map((x,i)=>`<div class="ie-item"><span>${x.title} — <b>${fmt(x.amount)}</b></span><button class="del-btn" onclick="removeIEItem('inc',${mIdx},${i})">মুছুন</button></div>`).join("") : `<div class="hint">কোনো আয় নেই।</div>`;
 document.getElementById("expList").innerHTML = (adminState.expensesByMonth[mIdx]||[]).length ? adminState.expensesByMonth[mIdx].map((x,i)=>`<div class="ie-item"><span>${x.title} — <b>${fmt(x.amount)}</b></span><button class="del-btn" onclick="removeIEItem('exp',${mIdx},${i})">মুছুন</button></div>`).join("") : `<div class="hint">কোনো ব্যয় নেই।</div>`;
 document.getElementById("ieMonthlyBody").innerHTML = ie.monthly.map(row=>`<tr><td><b>${MONTHS[row.monthIdx]}</b> (${MONTHS_BN[row.monthIdx]})</td><td class="num">${fmt(row.memberCollection)}</td><td class="num">${fmt(row.extraIncome)}</td><td class="num"><b>${fmt(row.totalIncome)}</b></td><td class="num">${fmt(row.expense)}</td><td class="num"><b>${fmt(row.net)}</b></td></tr>`).join("");
@@ -2060,7 +2165,7 @@ function delNotice(i) { adminState.notices.splice(i,1); renderAdminAll(); schedu
 function saveNoticesAndRules() { adminState.rules=document.getElementById("adminRulesTextarea").value.split("\n").map(s=>s.trim()).filter(Boolean); localStorage.setItem("ajsss_meta",JSON.stringify({notices:adminState.notices,rules:adminState.rules})); renderPortalMeta(adminState.notices,adminState.rules); adminSave(); }
 function downloadAllDetailsCSV() { if (!adminState) return; const year = document.getElementById("yearSelect").value, { rows } = computeAdminTotals(); const lines = [["নং","নাম","শেয়ার","বিগত জমা","বিগত লভ্যাংশ",...MONTHS_BN,"চলতি জমা","চলতি লভ্যাংশ","সর্বমোট"]]; rows.forEach(r => lines.push([r.m.no,r.m.name,r.m.shares,Math.round(r.prev),Math.round(r.prevDividend),...r.rec.months.map(md=>md.status==="Paid"?r.m.shares*adminState.shareRate:0),Math.round(r.cur),Math.round(r.dividend),Math.round(r.grand)])); triggerDownload(`AJSSS_Full_Details_${year}.csv`, "\uFEFF" + lines.map(r=>r.map(csvEscape).join(",")).join("\n"), "text/csv;charset=utf-8;"); }
 function downloadAllDetailsExcel() { if (!adminState) return; const year = document.getElementById("yearSelect").value, { rows } = computeAdminTotals(); const mRows = rows.map(r => `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td>${Math.round(r.prev)}</td><td>${Math.round(r.prevDividend)}</td>${r.rec.months.map(md=>`<td>${md.status==="Paid"?r.m.shares*adminState.shareRate:0}</td>`).join("")}<td>${Math.round(r.cur)}</td><td>${Math.round(r.dividend)}</td><td>${Math.round(r.grand)}</td></tr>`).join(""); triggerDownload(`AJSSS_Full_Details_${year}.xls`, `<html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত জমা</th><th>বিগত লভ্যাংশ</th>${MONTHS_BN.map(m=>`<th>${m}</th>`).join("")}<th>চলতি জমা</th><th>চলতি লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${mRows}</tbody></table></body></html>`, "application/vnd.ms-excel;charset=utf-8;"); }
-function downloadFullReportPrint() { if (!adminState) { window.print(); return; } const year = document.getElementById("yearSelect").value, { rows, totalPrev, totalPrevDiv, totalCur, ie } = computeAdminTotals(); const bodyRows = rows.map(r => `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td style="text-align:right">${fmt(r.prev)}</td><td style="text-align:right">${fmt(r.prevDividend)}</td><td style="text-align:right">${fmt(r.cur)}</td><td style="text-align:right">${fmt(r.dividend)}</td><td style="text-align:right"><b>${fmt(r.grand)}</b></td></tr>`).join(""); openPrintableWindow(`সম্পূর্ণ বার্ষিক রিপোর্ট (${year})`, `<p><b>মোট সদস্য:</b> ${rows.length} | <b>চলতি জমা:</b> ${fmt(totalCur)} | <b>মোট ব্যয়:</b> ${fmt(ie.totalExpense)} | <b>সর্বমোট নিট স্থিতি:</b> ${fmt(ie.cumulativeNet)}</p><table><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত জমা</th><th>বিগত লভ্যাংশ</th><th>চলতি জমা</th><th>চলতি লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${bodyRows}</tbody></table>`); }
+function downloadFullReportPrint() { if (!adminState) { window.print(); return; } const year = document.getElementById("yearSelect").value, { rows, totalPrev, totalPrevDiv, totalCur, ie } = computeAdminTotals(); const bodyRows = rows.map(r => `<tr><td>${r.m.no}</td><td>${r.m.name}</td><td>${r.m.shares}</td><td style="text-align:right">${fmt(r.prev)}</td><td style="text-align:right">${fmt(r.prevDividend)}</td><td style="text-align:right">${fmt(r.cur)}</td><td style="text-align:right">${fmt(r.dividend)}</td><td style="text-align:right"><b>${fmt(r.grand)}</b></td></tr>`).join(""); openPrintableWindow(`সম্পূর্ণ বার্ষিক রিপোর্ট (${year})`, `<p><b>মোট সদস্য:</b> ${rows.length} | <b>চলতি জমা:</b> ${fmt(totalCur)} | <b>মোট বিনিয়োগ:</b> ${fmt(ie.totalInvestmentCapital)} | <b>মোট ব্যয়:</b> ${fmt(ie.totalExpense)} | <b>সর্বমোট নিট স্থিতি:</b> ${fmt(ie.cumulativeNet)}</p><table><thead><tr><th>নং</th><th>নাম</th><th>শেয়ার</th><th>বিগত জমা</th><th>বিগত লভ্যাংশ</th><th>চলতি জমা</th><th>চলতি লভ্যাংশ</th><th>সর্বমোট</th></tr></thead><tbody>${bodyRows}</tbody></table>`); }
 
 Object.assign(window, {
 togglePinEye, doLogin, doLogout, onYearChange, enablePushNotifications,
@@ -2076,6 +2181,7 @@ copyDueListWhatsApp, downloadDueListPNG,
 openEditReqModal, closeEditReqModal, saveEditedPaymentRequest, approvePayment,
 switchAdminTab, toggleSavingsCell, updatePrevYear, updatePrevDividend,
 renderAdminSavings, renderAdminMonthly, renderAdminYearly, renderAdminIE,
+addInvestment, updateInvestmentProfit, updateInvestmentStatus, removeInvestment,
 updateAdminAdmissionFee, addIncome, addExpense, removeIEItem,
 addNotice, delNotice, saveNoticesAndRules,
 downloadAllDetailsCSV, downloadAllDetailsExcel, downloadFullReportPrint
