@@ -18,6 +18,42 @@ body {
 margin: 0; background: linear-gradient(180deg, #dff2e6 0%, #f3f7f4 45%, #e8f1eb 100%);
 color: var(--text); font-family: 'Segoe UI', Tahoma, sans-serif; min-height: 100vh;
 }
+.top-invocation-bar {
+background: linear-gradient(90deg, #031f1e 0%, #073b3a 50%, #031f1e 100%);
+color: #fef9c3;
+border-bottom: 1.5px solid rgba(212, 175, 55, 0.75);
+padding: 8px 14px;
+text-align: center;
+box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+.top-invocation-inner {
+max-width: 1380px;
+margin: 0 auto;
+display: flex;
+flex-direction: column;
+gap: 3px;
+}
+.top-bismillah-ar {
+font-size: 19px;
+font-weight: 700;
+color: #fde68a;
+letter-spacing: 0.4px;
+}
+.top-bismillah-bn {
+font-size: 12px;
+color: #d1fae5;
+font-weight: 600;
+}
+.top-kalima-line {
+font-size: 12.5px;
+color: #ffffff;
+font-weight: 700;
+line-height: 1.45;
+}
+.top-kalima-ar {
+color: #fef08a;
+font-weight: 700;
+}
 .hero-header {
 background: linear-gradient(125deg, #042826 0%, var(--primary) 45%, var(--secondary) 100%);
 color: #fff; padding: 18px 20px; border-bottom: 4px solid var(--gold);
@@ -315,13 +351,23 @@ to { transform: translateY(0); opacity: 1; }
 }
 @media print {
 body { background: #fff; }
-.hero-header, .top-bar, .tabs, .add-box, .hint, .controls, .del-btn, .portal-footer, .toast-stack, .modal-backdrop { display: none !important; }
+.top-invocation-bar, .hero-header, .top-bar, .tabs, .add-box, .hint, .controls, .del-btn, .portal-footer, .toast-stack, .modal-backdrop { display: none !important; }
 .wrap { display: block !important; max-width: 100%; padding: 0; margin: 0; }
 .panel { border: none; box-shadow: none; padding: 0; }
 }
 </style>
 </head>
 <body>
+<div class="top-invocation-bar" role="region" aria-label="বিসমিল্লাহ ও কালিমা তাইয়্যেবা">
+<div class="top-invocation-inner">
+<div class="top-bismillah-ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+<div class="top-bismillah-bn">বিসমিল্লাহির রাহমানির রাহিম • অর্থ: পরম করুণাময়, অসীম দয়ালু আল্লাহর নামে শুরু করছি।</div>
+<div class="top-kalima-line">
+কালিমা তাইয়্যেবা: <span class="top-kalima-ar" dir="rtl">لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُولُ اللّٰهِ</span> — লা ইলাহা ইল্লাল্লাহু মুহাম্মাদুর রাসূলুল্লাহ। (অর্থ: আল্লাহ ছাড়া কোনো উপাস্য নেই। মুহাম্মদ (সা.) আল্লাহর রাসুল।)
+</div>
+</div>
+</div>
+
 <header class="hero-header">
 <div class="hero-inner">
 <img class="hero-logo" src="logo.png" alt="আলোকিত যুব সমাজ সমবায় সমিতি লোগো" />
@@ -673,9 +719,10 @@ body { background: #fff; }
 <button type="button" class="btn-gold" onclick="copyDueListWhatsApp()">📋 বকেয়া WhatsApp কপি</button>
 <button type="button" class="btn-teal" onclick="downloadDueListPNG()">🖼️ বকেয়া তালিকা PNG</button>
 </div>
+<div class="hint">ম্যানুয়াল জমায় অবস্থা <b>Paid</b> করে <b>🧾 রসিদ</b> চাপলে রিকোয়েস্ট ছাড়াই রসিদ ডাউনলোড হবে।</div>
 <div class="table-wrap">
 <table>
-<thead><tr><th>ক্রমিক</th><th>নং</th><th>নাম</th><th>শেয়ার</th><th>নির্ধারিত</th><th>তারিখ</th><th>মাধ্যম</th><th>অবস্থা</th><th>মন্তব্য</th><th>WhatsApp</th><th>সম্পাদনা</th></tr></thead>
+<thead><tr><th>ক্রমিক</th><th>নং</th><th>নাম</th><th>শেয়ার</th><th>নির্ধারিত</th><th>তারিখ</th><th>মাধ্যম</th><th>অবস্থা</th><th>মন্তব্য</th><th>রসিদ</th><th>WhatsApp</th><th>সম্পাদনা</th></tr></thead>
 <tbody id="adminMonthlyBody"></tbody>
 </table>
 </div>
@@ -1462,13 +1509,10 @@ ctx.beginPath(); ctx.moveTo(x + radius, y);
 ctx.arcTo(x + w, y, x + w, y + h, radius); ctx.arcTo(x + w, y + h, x, y + h, radius);
 ctx.arcTo(x, y + h, x, y, radius); ctx.arcTo(x, y, x + w, y, radius); ctx.closePath();
 }
-async function downloadReceipt(reqId) {
-const year = document.getElementById("yearSelect").value;
-const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
-if (!r || r.status !== "Approved") return;
+async function renderReceiptCanvas(year, r, sharesOverride = null, rateOverride = null) {
 const memberObj = (lastMemberStatement?.member && String(lastMemberStatement.member.no) === String(r.memberNo)) ? lastMemberStatement.member : (adminState?.members || []).find(m => String(m.no) === String(r.memberNo)) || {};
-const shares = Number(memberObj.shares) || 1;
-const rate = Number(lastMemberStatement?.rate || adminState?.shareRate || 2000);
+const shares = Number(sharesOverride ?? memberObj.shares) || 1;
+const rate = Number(rateOverride ?? lastMemberStatement?.rate ?? adminState?.shareRate ?? 2000);
 const monthIndices = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [Number(r.monthIdx) || 0];
 const monthLabel = monthIndices.map(i => MONTHS[i] || "").filter(Boolean).join(", ") || "-";
 const qtyMonths = Math.max(1, monthIndices.length);
@@ -1570,6 +1614,54 @@ link.download = `Receipt_${r.memberNo}_${r.id}.png`;
 link.href = canvas.toDataURL("image/png");
 document.body.appendChild(link); link.click(); link.remove();
 showInAppToast("রসিদ প্রস্তুত", `Receipt_${r.memberNo}_${r.id}.png ডাউনলোড হয়েছে।`, "success");
+}
+async function downloadReceipt(reqId) {
+const year = document.getElementById("yearSelect").value;
+const r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId);
+if (!r || r.status !== "Approved") return;
+await renderReceiptCanvas(year, r);
+}
+async function downloadManualReceipt(mNo, mIdx) {
+if (!adminState) return;
+const year = document.getElementById("yearSelect").value;
+const m = adminState.members.find(x => String(x.no) === String(mNo));
+if (!m) return;
+const rec = getRec(m.no);
+const md = rec.months[mIdx] || { date: "", method: "", status: "Due", remark: "" };
+if (md.status !== "Paid") {
+showInAppToast("রসিদ তৈরি হয়নি", "আগে এই মাসের অবস্থা Paid করুন, তারপর রসিদ বের করুন।");
+return;
+}
+const rate = Number(document.getElementById("shareRate").value) || 2000;
+const amount = (Number(m.shares) || 1) * rate;
+const date = md.date || new Date().toISOString().slice(0, 10);
+const method = md.method || "Cash";
+const remark = md.remark || "Manual Entry";
+const manualId = `MAN-${year}-${m.no}-${MONTHS[mIdx]}`;
+const receiptObj = {
+id: manualId,
+year: String(year),
+memberNo: String(m.no),
+memberName: m.name,
+monthIdx: mIdx,
+monthIndices: [mIdx],
+amount,
+admissionFee: 0,
+dueAmount: 0,
+txFee: 0,
+method,
+trxId: remark,
+date,
+status: "Approved"
+};
+const list = Array.isArray(adminState.paymentRequests) ? adminState.paymentRequests.slice() : [];
+if (!list.some(x => x.id === manualId)) {
+list.unshift(receiptObj);
+adminState.paymentRequests = list;
+localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list));
+scheduleAutoSave(500);
+}
+await renderReceiptCanvas(year, receiptObj, m.shares, rate);
 }
 
 function downloadMemberStatementCSV() {
@@ -1919,7 +2011,10 @@ if (statusFilter === "PAID" && md.status !== "Paid") return;
 const pm = PAY_METHODS.map(p=>`<option value="${p}" ${md.method===p?'selected':''}>${p||'-- মাধ্যম --'}</option>`).join(""), curPhone = getMemberPhone(m.no) || m.phone || "";
 const dueAmt = (Number(m.shares)||0) * rate;
 const remindBtn = md.status !== "Paid" ? `<button type="button" class="del-btn" onclick="sendDueReminderWhatsApp('${m.no}','${m.name.replace(/'/g,"")}',${mIdx},${dueAmt})">বকেয়া</button>` : "";
-body.insertAdjacentHTML("beforeend", `<tr><td>${idx+1}</td><td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td>${m.shares}</td><td class="num">${fmt(dueAmt)}</td><td><input type="text" style="width:95px" value="${md.date||''}" onchange="setMonthField('${m.no}',${mIdx},'date',this.value)" /></td><td><select onchange="setMonthField('${m.no}',${mIdx},'method',this.value)">${pm}</select></td><td><select onchange="setMonthField('${m.no}',${mIdx},'status',this.value)"><option value="Due" ${md.status==='Due'?'selected':''}>Due</option><option value="Paid" ${md.status==='Paid'?'selected':''}>Paid</option></select></td><td><input type="text" value="${md.remark||''}" onchange="setMonthField('${m.no}',${mIdx},'remark',this.value)" /></td><td><button type="button" class="btn-gold" onclick="editMemberPhone('${m.no}')">${curPhone ? '✏️ ' + curPhone : '+ নম্বর'}</button> ${remindBtn}</td><td><button type="button" class="btn-teal" onclick="editMemberInfo('${m.no}')">নাম/শেয়ার</button></td></tr>`);
+const receiptBtn = md.status === "Paid"
+? `<button type="button" class="btn-teal" onclick="downloadManualReceipt('${m.no}',${mIdx})">🧾 রসিদ</button>`
+: `<span style="font-size:11px;color:var(--muted);">Due</span>`;
+body.insertAdjacentHTML("beforeend", `<tr><td>${idx+1}</td><td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td>${m.shares}</td><td class="num">${fmt(dueAmt)}</td><td><input type="text" style="width:95px" value="${md.date||''}" onchange="setMonthField('${m.no}',${mIdx},'date',this.value)" /></td><td><select onchange="setMonthField('${m.no}',${mIdx},'method',this.value)">${pm}</select></td><td><select onchange="setMonthField('${m.no}',${mIdx},'status',this.value)"><option value="Due" ${md.status==='Due'?'selected':''}>Due</option><option value="Paid" ${md.status==='Paid'?'selected':''}>Paid</option></select></td><td><input type="text" value="${md.remark||''}" onchange="setMonthField('${m.no}',${mIdx},'remark',this.value)" /></td><td>${receiptBtn}</td><td><button type="button" class="btn-gold" onclick="editMemberPhone('${m.no}')">${curPhone ? '✏️ ' + curPhone : '+ নম্বর'}</button> ${remindBtn}</td><td><button type="button" class="btn-teal" onclick="editMemberInfo('${m.no}')">নাম/শেয়ার</button></td></tr>`);
 });
 }
 function renderAdminApprovals() {
@@ -1973,7 +2068,7 @@ uploadMemberAvatar, saveMemberProfileInfo, showPasswordResetHelp,
 syncRateFromSavings, syncRateFromMonthly, carryoverYearToNext,
 togglePayMonthMenu, onPayMonthChange, submitPaymentRequest,
 markAdminNotifsRead, markMemberNotifsRead,
-downloadReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF, downloadBackupJSON,
+downloadReceipt, downloadManualReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF, downloadBackupJSON,
 adminLoad, adminSave, addMemberWithPin, viewMemberPin, resetMemberPassword,
 clearSelectedMonthData, setMonthField,
 editMemberPhone, editMemberInfo, sendDueReminderWhatsApp, sendWhatsAppForReq,
