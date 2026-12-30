@@ -656,8 +656,8 @@ measurementId: "G-1L3TXN5N0Q"
 
 const AUTH_DOMAIN = "ajsss.portal";
 const FCM_VAPID_KEY = "BLhpAvZABdF10yW3jP_jibtzs32WrpwdeGQ3UF1wx1uGQxwnD4J1EN3F-basdc_jbAKMh9MnYpKmDubsfNA_u3U";
-const PUSH_WORKER_URL = "https://ajsss-push-worker.mridulkhan950.workers.dev/";
-const PUSH_WORKER_SECRET = "ajsss_alert_778899";
+const PUSH_WORKER_URL = "https://samity-alert-worker.mridulkhan950.workers.dev/";
+const PUSH_WORKER_SECRET = "171598";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -1094,7 +1094,7 @@ try { await setDoc(doc(db, "years", String(year)), { memberNotifications: member
 async function notifyPushWorker(title, body, url, target = {}) {
 const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 6000);
 try {
-await fetch(PUSH_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal, body: JSON.stringify({ secret: PUSH_WORKER_SECRET, title, body, url, icon: `${location.origin}${location.pathname.replace(/[^/]*$/, "")}logo.png`, targetRole: target.role || "admin", targetMemberNo: target.memberNo ? String(target.memberNo).trim() : "" }) });
+await fetch(PUSH_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-Alert-Secret": PUSH_WORKER_SECRET }, signal: ctrl.signal, body: JSON.stringify({ secret: PUSH_WORKER_SECRET, title, body, url, icon: `${location.origin}${location.pathname.replace(/[^/]*$/, "")}logo.png`, targetRole: target.role || "admin", targetMemberNo: target.memberNo ? String(target.memberNo).trim() : "" }) });
 } catch (e) {} finally { clearTimeout(timer); }
 }
 async function submitPaymentRequest() {
