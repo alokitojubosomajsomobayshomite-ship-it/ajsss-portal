@@ -155,7 +155,7 @@ td.prev-input-cell input { width: 88px; text-align: right; padding: 4px 6px; fon
 .notif-banner { background: #fef9c3; border: 1px solid #eab308; color: #713f12; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; }
 .notif-banner.member-notif { background: #dcfce7; border-color: #16a34a; color: #14532d; }
 .notif-list-mini { display: flex; flex-direction: column; gap: 4px; }
-.notif-chip { background: rgba(255,255,255,0.75); padding: 4px 8px; border-radius: 8px; font-size: 12px; }
+.notif-chip { background: rgba(255,255,255,0.75); padding: 4px 8px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tab-badge { background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 6px; font-size: 10.5px; margin-left: 5px; display: none; }
 .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 14px; }
 .modal-backdrop.open { display: flex; }
@@ -498,7 +498,7 @@ body { background: #fff; }
 <div class="panel" id="admin-approvals" style="display:none;">
 <h3>✅ সদস্যদের পেমেন্ট অনুমোদন প্যানেল</h3>
 <div class="table-wrap">
-<table><thead><tr><th>সদস্য নং</th><th>নাম</th><th>মাস</th><th>পরিমাণ</th><th>ভর্তি ফি</th><th>মাধ্যম</th><th>TrxID</th><th>তারিখ</th><th>অবস্থা</th><th>অ্যাকশন</th><th>WhatsApp</th></tr></thead><tbody id="adminApprovalBody"></tbody></table>
+<table><thead><tr><th>বছর</th><th>সদস্য নং</th><th>নাম</th><th>মাস</th><th>পরিমাণ</th><th>ভর্তি ফি</th><th>মাধ্যম</th><th>TrxID</th><th>তারিখ</th><th>অবস্থা</th><th>অ্যাকশন</th><th>WhatsApp</th></tr></thead><tbody id="adminApprovalBody"></tbody></table>
 </div>
 </div>
 
@@ -598,6 +598,7 @@ body { background: #fff; }
 <div class="modal-hdr"><span>✏️ পেমেন্ট রিকোয়েস্ট এডিট</span><button type="button" class="del-btn" onclick="closeEditReqModal()">✕</button></div>
 <div class="modal-body">
 <input type="hidden" id="editReqId" />
+<input type="hidden" id="editReqYear" />
 <label>পরিমাণ (৳)<input type="number" id="editReqAmount" /></label>
 <label>ভর্তি ফি (৳)<input type="number" id="editReqAdmissionFee" /></label>
 <label>Due Amount (৳)<input type="number" id="editReqDue" /></label>
@@ -679,6 +680,7 @@ let memberNo = "";
 let adminEmail = "";
 let currentUid = "";
 let adminState = null;
+let globalInboxAlerts = [];
 let memberCloudNotifs = [];
 let lastMemberStatement = null;
 let currentAvatarMemberNo = "";
@@ -686,6 +688,7 @@ let autoSaveTimer = null;
 let autoSaveInFlight = false;
 let autoSaveQueued = false;
 let liveYearUnsub = null;
+let globalInboxUnsub = null;
 let lastNotifIds = new Set();
 let audioCtx = null;
 let messagingListenerBound = false;
@@ -791,11 +794,11 @@ setTimeout(() => { card.style.opacity = "0"; card.style.transition = "opacity 0.
 function showBrowserNotification(title, body, variant = "default") {
 playAlertBeep(); showInAppToast(title, body, variant);
 if (!("Notification" in window) || Notification.permission !== "granted") return;
-try { new Notification(title, { body, icon: LOGO_SRC }); } catch (e) {}
+try { new Notification(title, { body, icon: LOGO_SRC, badge: LOGO_SRC }); } catch (e) {}
 }
 async function registerServiceWorkerSafe() {
 if (!("serviceWorker" in navigator)) return null;
-const swUrl = "./firebase-messaging-sw.js?v=7";
+const swUrl = "./firebase-messaging-sw.js?v=8";
 try { const existing = await navigator.serviceWorker.getRegistration("./"); if (existing) { await existing.update().catch(() => {}); return existing; } return await navigator.serviceWorker.register(swUrl, { scope: "./" }); } catch (e) { return null; }
 }
 async function enablePushNotifications(silent = false) {
@@ -825,6 +828,8 @@ sel.innerHTML = "";
 for (let y = startYear; y <= maxYear; y++) { const opt = document.createElement("option"); opt.value = String(y); opt.textContent = String(y); if (String(y) === prevSelected) opt.selected = true; sel.appendChild(opt); }
 }
 function detachLiveYearListener() { if (typeof liveYearUnsub === "function") { liveYearUnsub(); liveYearUnsub = null; } }
+function detachGlobalInboxListener() { if (typeof globalInboxUnsub === "function") { globalInboxUnsub(); globalInboxUnsub = null; } }
+
 function toMonthArray(val) {
 if (Array.isArray(val) && val.length === 12) return val.map(a => Array.isArray(a) ? a.slice() : []);
 if (val && typeof val === "object") return Array.from({ length: 12 }, (_, i) => Array.isArray(val[String(i)]) ? val[String(i)].slice() : []);
@@ -845,13 +850,10 @@ const actor = adminEmail || "Admin";
 const now = new Date();
 const entry = {
 id: "ACT-" + now.getTime() + "-" + Math.random().toString(36).slice(2, 6),
-actor,
-category: category || "SYSTEM",
-message,
+actor, category: category || "SYSTEM", message,
 time: now.toLocaleTimeString("en-US", { hour12: true }),
 date: now.toLocaleDateString("en-GB").replace(/\//g, "-"),
-ts: now.toISOString(),
-readBy: [actor]
+ts: now.toISOString(), readBy: [actor]
 };
 adminState.activityLogs = Array.isArray(adminState.activityLogs) ? adminState.activityLogs.slice() : [];
 adminState.activityLogs.unshift(entry);
@@ -861,14 +863,11 @@ adminState.adminNotifications = Array.isArray(adminState.adminNotifications) ? a
 adminState.adminNotifications.unshift({ id: "AN-ACT-" + now.getTime(), memberNo: opts.memberNo || "SYSTEM", message: `[${actor}] ${message}`, time: entry.time, read: false });
 }
 renderAdminActivityLog();
-if (opts.pushTitle) {
-notifyPushWorker(opts.pushTitle, `[${actor}] ${message}`, `${location.origin}${location.pathname}`, { role: "admin" });
-}
+if (opts.pushTitle) notifyPushWorker(opts.pushTitle, `[${actor}] ${message}`, `${location.origin}${location.pathname}`, { role: "admin" });
 }
 
 function renderAdminActivityLog() {
-const body = document.getElementById("adminActivityBody");
-const badge = document.getElementById("activityBadge");
+const body = document.getElementById("adminActivityBody"), badge = document.getElementById("activityBadge");
 const logs = Array.isArray(adminState?.activityLogs) ? adminState.activityLogs : [];
 const actor = adminEmail || "Admin";
 const unread = logs.filter(x => !(Array.isArray(x.readBy) && x.readBy.includes(actor))).length;
@@ -876,28 +875,18 @@ if (badge) { badge.textContent = String(unread); badge.style.display = unread ? 
 if (!body) return;
 const q = (document.getElementById("activitySearch")?.value || "").trim().toLowerCase();
 const cat = document.getElementById("activityFilter")?.value || "ALL";
-const filtered = logs.filter(x => {
-if (cat !== "ALL" && x.category !== cat) return false;
-if (!q) return true;
-return `${x.actor} ${x.category} ${x.message} ${x.date} ${x.time}`.toLowerCase().includes(q);
-});
+const filtered = logs.filter(x => { if (cat !== "ALL" && x.category !== cat) return false; if (!q) return true; return `${x.actor} ${x.category} ${x.message} ${x.date} ${x.time}`.toLowerCase().includes(q); });
 if (!filtered.length) { body.innerHTML = `<tr><td colspan="4">কোনো অ্যাক্টিভিটি লগ নেই।</td></tr>`; return; }
 body.innerHTML = filtered.slice(0, 120).map(x => `<tr><td>${x.date || "-"} • ${x.time || "-"}</td><td><b>${x.actor || "Admin"}</b></td><td><span class="status-pill">${x.category}</span></td><td class="name-col">${x.message}</td></tr>`).join("");
 }
 async function markActivityRead() {
 if (!adminState) return;
 const actor = adminEmail || "Admin";
-adminState.activityLogs = (adminState.activityLogs || []).map(x => {
-const rb = new Set(Array.isArray(x.readBy) ? x.readBy : []);
-rb.add(actor);
-return { ...x, readBy: Array.from(rb) };
-});
-renderAdminActivityLog();
-await adminSave();
+adminState.activityLogs = (adminState.activityLogs || []).map(x => { const rb = new Set(Array.isArray(x.readBy) ? x.readBy : []); rb.add(actor); return { ...x, readBy: Array.from(rb) }; });
+renderAdminActivityLog(); await adminSave();
 }
 function downloadActivityLogCSV() {
-const logs = Array.isArray(adminState?.activityLogs) ? adminState.activityLogs : [];
-const year = document.getElementById("yearSelect").value;
+const logs = Array.isArray(adminState?.activityLogs) ? adminState.activityLogs : [], year = document.getElementById("yearSelect").value;
 const lines = [["তারিখ", "সময়", "অ্যাডমিন", "ক্যাটাগরি", "বিবরণ"]];
 logs.forEach(x => lines.push([x.date || "", x.time || "", x.actor || "", x.category || "", x.message || ""]));
 triggerDownload(`AJSSS_Activity_Log_${year}.csv`, "\uFEFF" + lines.map(r => r.map(csvEscape).join(",")).join("\n"), "text/csv;charset=utf-8;");
@@ -905,8 +894,7 @@ triggerDownload(`AJSSS_Activity_Log_${year}.csv`, "\uFEFF" + lines.map(r => r.ma
 
 function setMonthField(mNo, mIdx, field, val) {
 if (!adminState) return;
-const rec = getRec(mNo);
-const cur = rec.months[mIdx] || { date: "", method: "", status: "Due", remark: "" };
+const rec = getRec(mNo), cur = rec.months[mIdx] || { date: "", method: "", status: "Due", remark: "" };
 cur[field] = val; rec.months[mIdx] = cur;
 setPill("অসংরক্ষিত পরিবর্তন");
 logAdminAction("MEMBER", `সদস্য ${mNo} (${MONTHS[mIdx]})-এর ${field} → "${val}" করা হয়েছে।`);
@@ -917,25 +905,18 @@ function normalizeState(raw) {
 const base = raw && typeof raw === "object" ? raw : {};
 const members = Array.isArray(base.members) && base.members.length ? base.members : DEFAULT_MEMBERS.slice();
 const records = base.records && typeof base.records === "object" ? base.records : {};
-members.forEach(m => {
-const key = Object.prototype.hasOwnProperty.call(records, m.no) ? m.no : String(m.no);
-if (!records[key]) records[key] = { prevYear: 0, prevDividend: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) };
-});
+members.forEach(m => { const key = Object.prototype.hasOwnProperty.call(records, m.no) ? m.no : String(m.no); if (!records[key]) records[key] = { prevYear: 0, prevDividend: 0, months: Array.from({length:12}, () => ({date:"",method:"",status:"Due",remark:""})) }; });
 const savedMeta = JSON.parse(localStorage.getItem("ajsss_meta") || "null");
-const incomesByMonth = toMonthArray(base.incomesByMonth);
-const expensesByMonth = toMonthArray(base.expensesByMonth);
+const incomesByMonth = toMonthArray(base.incomesByMonth), expensesByMonth = toMonthArray(base.expensesByMonth);
 const investments = Array.isArray(base.investments) ? base.investments : [];
 const paymentRequests = Array.isArray(base.paymentRequests) ? base.paymentRequests : [];
 const approvedAdmSum = paymentRequests.filter(r => r && r.status === "Approved").reduce((s, r) => s + (Number(r.admissionFee) || 0), 0);
 const admissionFee = Number.isFinite(Number(base.admissionFee)) ? Number(base.admissionFee) : approvedAdmSum;
-const prevExpense = Number(base.prevExpense) || 0;
-const prevNetBalance = Number.isFinite(Number(base.prevNetBalance)) ? Number(base.prevNetBalance) : (Number(base.openingBalance) || 0);
+const prevExpense = Number(base.prevExpense) || 0, prevNetBalance = Number.isFinite(Number(base.prevNetBalance)) ? Number(base.prevNetBalance) : (Number(base.openingBalance) || 0);
 const openingBalance = Number.isFinite(Number(base.openingBalance)) ? Number(base.openingBalance) : prevNetBalance;
 return {
-members, records, incomesByMonth, expensesByMonth, investments,
-admissionFee, prevExpense, prevNetBalance, openingBalance,
-carriedOverFrom: base.carriedOverFrom || "",
-paymentRequests,
+members, records, incomesByMonth, expensesByMonth, investments, admissionFee, prevExpense, prevNetBalance, openingBalance,
+carriedOverFrom: base.carriedOverFrom || "", paymentRequests,
 adminNotifications: Array.isArray(base.adminNotifications) ? base.adminNotifications : [],
 memberNotifications: Array.isArray(base.memberNotifications) ? base.memberNotifications : [],
 activityLogs: Array.isArray(base.activityLogs) ? base.activityLogs : [],
@@ -985,7 +966,7 @@ msg.textContent = ""; bootApp();
 }
 async function doLogout() {
 clearTimeout(autoSaveTimer); autoSaveInFlight = false; autoSaveQueued = false;
-detachLiveYearListener(); role = ""; memberNo = ""; adminEmail = ""; currentUid = ""; currentAvatarMemberNo = "";
+detachLiveYearListener(); detachGlobalInboxListener(); role = ""; memberNo = ""; adminEmail = ""; currentUid = ""; currentAvatarMemberNo = "";
 try { await signOut(auth); } catch (e) {}
 try { sessionStorage.removeItem("ajsss_year"); } catch (e) {}
 window.location.replace(window.location.origin + window.location.pathname);
@@ -999,8 +980,9 @@ if (role === "admin") {
 document.getElementById("whoLabel").textContent = `অ্যাডমিন প্যানেল (${adminEmail || "Admin"})`;
 document.getElementById("adminButtons").style.display = "flex"; document.getElementById("memberButtons").style.display = "none";
 document.getElementById("memberView").style.display = "none"; document.getElementById("adminView").style.display = "block";
-startAdminLiveSync();
+startAdminLiveSync(); startAdminCrossYearInboxSync();
 } else {
+detachGlobalInboxListener();
 document.getElementById("whoLabel").textContent = "সদস্য নং: " + memberNo;
 document.getElementById("adminButtons").style.display = "none"; document.getElementById("memberButtons").style.display = "flex";
 document.getElementById("adminView").style.display = "none"; document.getElementById("memberView").style.display = "block";
@@ -1032,6 +1014,154 @@ if (role === "admin") startAdminLiveSync(); else startMemberLiveSync();
 }
 function syncRateFromSavings() { document.getElementById("shareRate").value = document.getElementById("savingsRate").value; renderAdminAll(); scheduleAutoSave(800); }
 function syncRateFromMonthly() { document.getElementById("shareRate").value = document.getElementById("shareRate").value; renderAdminAll(); scheduleAutoSave(800); }
+
+/* ==================== CROSS-YEAR ADMIN INBOX ==================== */
+async function syncGlobalInboxAlert(reqObj, statusOverride = null) {
+try {
+const inboxRef = doc(db, "admin_inbox", "alerts");
+const snap = await getDoc(inboxRef);
+const cur = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items.slice() : [];
+const reqYear = String(reqObj.year || document.getElementById("yearSelect").value);
+const mLbl = Array.isArray(reqObj.monthIndices) && reqObj.monthIndices.length ? reqObj.monthIndices.map(i => MONTHS[i]).join(", ") : MONTHS[reqObj.monthIdx] || "-";
+const status = statusOverride || reqObj.status || "Pending";
+const item = {
+id: reqObj.id,
+year: reqYear,
+memberNo: String(reqObj.memberNo),
+memberName: reqObj.memberName || ("Member " + reqObj.memberNo),
+monthLabel: mLbl,
+amount: Number(reqObj.amount) || 0,
+method: reqObj.method || "-",
+trxId: reqObj.trxId || "-",
+date: reqObj.date || "",
+status,
+processedBy: reqObj.processedBy || "",
+time: new Date().toLocaleTimeString("en-US", { hour12: true }),
+updatedAt: new Date().toISOString()
+};
+const idx = cur.findIndex(x => x.id === item.id);
+if (idx >= 0) cur[idx] = { ...cur[idx], ...item }; else cur.unshift(item);
+await setDoc(inboxRef, { items: cur.slice(0, 120), updatedAt: new Date().toISOString() }, { merge: true });
+} catch (e) {}
+}
+
+function startAdminCrossYearInboxSync() {
+detachGlobalInboxListener();
+globalInboxUnsub = onSnapshot(doc(db, "admin_inbox", "alerts"), (snap) => {
+const items = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
+const activeYear = String(document.getElementById("yearSelect").value);
+const crossPending = items.filter(it => it.status === "Pending" && String(it.year) !== activeYear);
+crossPending.forEach(it => {
+const alertKey = "INBOX-" + it.id + "-" + it.year;
+if (!lastNotifIds.has(alertKey)) {
+lastNotifIds.add(alertKey);
+showBrowserNotification(`AJSSS অ্যাডভান্স পেমেন্ট (${it.year})`, `সদস্য ${it.memberNo} (${it.memberName}) ${it.year} সালের ${it.monthLabel} মাসের জন্য ${fmt(it.amount)} পাঠিয়েছেন।`, "default");
+}
+});
+globalInboxAlerts = items;
+renderAdminNotifications();
+}, () => {});
+}
+
+async function jumpToRequestYear(reqYear) {
+const sel = document.getElementById("yearSelect");
+const yStr = String(reqYear);
+if (!Array.from(sel.options).some(o => o.value === yStr)) {
+const opt = document.createElement("option"); opt.value = yStr; opt.textContent = yStr; sel.appendChild(opt);
+}
+sel.value = yStr;
+sessionStorage.setItem("ajsss_year", yStr);
+switchAdminTab("approvals");
+startAdminLiveSync();
+}
+
+function renderAdminNotifications() {
+const activeYear = String(document.getElementById("yearSelect")?.value || "");
+const cloudNotifs = Array.isArray(adminState?.adminNotifications) ? adminState.adminNotifications : [];
+const unread = cloudNotifs.filter(n => !n.read);
+unread.forEach(n => { if (n.id && !lastNotifIds.has(n.id)) { lastNotifIds.add(n.id); showBrowserNotification("AJSSS অ্যাডমিন আপডেট", n.message, "default"); } });
+
+const crossPending = (globalInboxAlerts || []).filter(it => it.status === "Pending" && String(it.year) !== activeYear);
+const localPending = (adminState?.paymentRequests || []).filter(r => r.status === "Pending").length;
+const totalBadge = localPending + crossPending.length;
+
+const badge = document.getElementById("adminNotifBadge"), banner = document.getElementById("adminNotifBanner");
+if (badge) { badge.textContent = String(totalBadge); badge.style.display = totalBadge ? "inline-block" : "none"; }
+if (!banner) return;
+
+const chips = [];
+crossPending.slice(0, 4).forEach(it => {
+chips.push(`<div class="notif-chip">⏳ <b>[${it.year}]</b> সদস্য ${it.memberNo} (${it.memberName}) — ${it.monthLabel} ${fmt(it.amount)} <button class="btn-teal" onclick="approvePayment('${it.id}','Approved','${it.year}')">Approve ${it.year}</button> <button class="btn-gold" onclick="jumpToRequestYear('${it.year}')">${it.year} দেখুন</button></div>`);
+});
+unread.slice(0, 3).forEach(n => {
+chips.push(`<div class="notif-chip">🔔 ${n.message} (${n.time})</div>`);
+});
+
+if (!chips.length) { banner.style.display = "none"; return; }
+banner.style.display = "flex";
+banner.innerHTML = `<div class="notif-list-mini">${chips.join("")}</div><button class="btn-gold" onclick="markAdminNotifsRead()">পঠিত করুন</button>`;
+}
+async function markAdminNotifsRead() {
+if (!adminState) return;
+adminState.adminNotifications = (adminState.adminNotifications || []).map(n => ({ ...n, read: true }));
+renderAdminNotifications(); await adminSave();
+}
+function renderMemberNotifications(mNo) {
+const list = (memberCloudNotifs || []).filter(n => (String(n.memberNo).trim() === String(mNo).trim() || String(n.memberNo).trim() === "ALL") && !n.read);
+const banner = document.getElementById("memberNotifBanner"); if (!banner) return;
+if (!list.length) { banner.style.display = "none"; return; }
+banner.style.display = "flex";
+banner.innerHTML = `<div class="notif-list-mini">${list.slice(0,5).map(n => `<div class="notif-chip">✅ ${n.message} (${n.time})</div>`).join("")}</div><button class="btn-teal" onclick="markMemberNotifsRead('${mNo}')">ঠিক আছে</button>`;
+}
+async function markMemberNotifsRead(mNo) {
+const year = document.getElementById("yearSelect").value;
+memberCloudNotifs = (memberCloudNotifs || []).map(n => (String(n.memberNo).trim() === String(mNo).trim() || String(n.memberNo).trim() === "ALL") ? { ...n, read: true } : n);
+renderMemberNotifications(mNo);
+try { await setDoc(doc(db, "years", String(year)), { memberNotifications: memberCloudNotifs.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true }); } catch (e) {}
+}
+async function notifyPushWorker(title, body, url, target = {}) {
+const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 6000);
+const logoUrl = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}logo.png`;
+try {
+await fetch(PUSH_WORKER_URL, {
+method: "POST",
+headers: { "Content-Type": "application/json", "X-Alert-Secret": PUSH_WORKER_SECRET },
+signal: ctrl.signal,
+body: JSON.stringify({
+secret: PUSH_WORKER_SECRET,
+title,
+body,
+url,
+icon: logoUrl,
+badge: logoUrl,
+targetRole: target.role || "admin",
+targetMemberNo: target.memberNo ? String(target.memberNo).trim() : ""
+})
+});
+} catch (e) {} finally { clearTimeout(timer); }
+}
+
+async function submitPaymentRequest() {
+const year = document.getElementById("yearSelect").value, monthIndices = getSelectedPayMonths(), amount = Number(document.getElementById("payAmount").value) || 0, admissionFee = Number(document.getElementById("payAdmissionFee").value) || 0, dueAmount = Number(document.getElementById("payDue").value) || 0, txFee = Number(document.getElementById("payFee").value) || 0, method = document.getElementById("payMethod").value, trxId = document.getElementById("payTrx").value.trim(), date = document.getElementById("payDate").value || new Date().toISOString().slice(0,10), msg = document.getElementById("payReqMsg"), cleanMemberNo = String(lastMemberStatement?.member?.no || memberNo).trim();
+if (!monthIndices.length || (amount + admissionFee) <= 0 || !trxId || !cleanMemberNo) { msg.style.color = "var(--red)"; msg.textContent = "মাস, পরিমাণ/ভর্তি ফি এবং Transaction ID দিন।"; return; }
+msg.style.color = "var(--secondary)"; msg.textContent = "সার্ভারে পাঠানো ও যাচাই হচ্ছে...";
+const mName = lastMemberStatement?.member?.name || ("Member " + cleanMemberNo), reqId = "REQ-" + Date.now();
+const newReq = { id: reqId, year: String(year), memberNo: cleanMemberNo, memberName: mName, monthIdx: monthIndices[0], monthIndices, amount, admissionFee, dueAmount, txFee, method, trxId, date, status: "Pending" };
+const newNotif = { id: "AN-" + Date.now(), reqId, memberNo: cleanMemberNo, message: `[${year}] সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন।`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false };
+try {
+const yearRef = doc(db, "years", String(year)), snap = await getDoc(yearRef), baseData = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
+if (baseData.paymentRequests.some(r => String(r.trxId || "").trim().toLowerCase() === trxId.toLowerCase() && r.status !== "Rejected")) { msg.style.color = "var(--red)"; msg.textContent = "❌ এই Transaction ID ইতিমধ্যে ব্যবহৃত হয়েছে।"; return; }
+const cloudReqs = baseData.paymentRequests.slice(); cloudReqs.unshift(newReq);
+const cloudNotifs = baseData.adminNotifications.slice(); cloudNotifs.unshift(newNotif);
+await setDoc(yearRef, { members: baseData.members, records: baseData.records, incomesByMonth: toMonthMap(baseData.incomesByMonth), expensesByMonth: toMonthMap(baseData.expensesByMonth), investments: baseData.investments || [], admissionFee: Number(baseData.admissionFee) || 0, prevExpense: Number(baseData.prevExpense) || 0, prevNetBalance: Number(baseData.prevNetBalance) || 0, openingBalance: Number(baseData.openingBalance) || 0, paymentRequests: cloudReqs, adminNotifications: cloudNotifs.slice(0, 50), memberNotifications: (baseData.memberNotifications || []).slice(0, 100), activityLogs: (baseData.activityLogs || []).slice(0, 300), shareRate: baseData.shareRate, notices: baseData.notices || [], rules: baseData.rules || [], updatedAt: new Date().toISOString() }, { merge: true });
+await syncGlobalInboxAlert(newReq, "Pending");
+localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(cloudReqs));
+document.getElementById("payAmount").value = ""; document.getElementById("payAdmissionFee").value = ""; document.getElementById("payDue").value = ""; document.getElementById("payFee").value = ""; document.getElementById("payTrx").value = "";
+msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত হয়েছে!";
+renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
+await notifyPushWorker(`AJSSS নতুন পেমেন্ট রিকোয়েস্ট (${year})`, `সদস্য ${cleanMemberNo} (${mName}) ${year} সালের জন্য ${fmt(amount)} পাঠিয়েছেন। TrxID: ${trxId}`, `${location.origin}${location.pathname}`, { role: "admin" });
+} catch (e) { msg.style.color = "var(--red)"; msg.textContent = "❌ ব্যর্থ: " + (e.message || e); }
+}
 
 function renderMemberFromData(year, data) {
 const rate = Number(data.shareRate) || 2000;
@@ -1066,57 +1196,6 @@ function togglePayMonthMenu() { document.getElementById("payMonthMenu").classLis
 function onPayMonthChange() { const sel = getSelectedPayMonths(); document.getElementById("payMonthBtn").textContent = sel.length ? sel.map(i => MONTHS[i]).join(", ") + " ▾" : "মাস নির্বাচন করুন ▾"; }
 document.addEventListener("click", (e) => { const box = document.getElementById("payMonthBox"), menu = document.getElementById("payMonthMenu"); if (box && menu && !box.contains(e.target)) menu.classList.remove("open"); });
 
-function renderAdminNotifications() {
-const cloudNotifs = Array.isArray(adminState?.adminNotifications) ? adminState.adminNotifications : [];
-const unread = cloudNotifs.filter(n => !n.read);
-unread.forEach(n => { if (n.id && !lastNotifIds.has(n.id)) { lastNotifIds.add(n.id); showBrowserNotification("AJSSS অ্যাডমিন আপডেট", n.message, "default"); } });
-const badge = document.getElementById("adminNotifBadge"), banner = document.getElementById("adminNotifBanner");
-if (badge) { badge.textContent = String(unread.length); badge.style.display = unread.length ? "inline-block" : "none"; }
-if (!banner) return;
-if (!unread.length) { banner.style.display = "none"; return; }
-banner.style.display = "flex";
-banner.innerHTML = `<div class="notif-list-mini">${unread.slice(0,5).map(n => `<div class="notif-chip">🔔 ${n.message} (${n.time})</div>`).join("")}</div><button class="btn-gold" onclick="markAdminNotifsRead()">পঠিত করুন</button>`;
-}
-async function markAdminNotifsRead() { if (!adminState) return; adminState.adminNotifications = (adminState.adminNotifications || []).map(n => ({ ...n, read: true })); renderAdminNotifications(); await adminSave(); }
-function renderMemberNotifications(mNo) {
-const list = (memberCloudNotifs || []).filter(n => (String(n.memberNo).trim() === String(mNo).trim() || String(n.memberNo).trim() === "ALL") && !n.read);
-const banner = document.getElementById("memberNotifBanner"); if (!banner) return;
-if (!list.length) { banner.style.display = "none"; return; }
-banner.style.display = "flex";
-banner.innerHTML = `<div class="notif-list-mini">${list.slice(0,5).map(n => `<div class="notif-chip">✅ ${n.message} (${n.time})</div>`).join("")}</div><button class="btn-teal" onclick="markMemberNotifsRead('${mNo}')">ঠিক আছে</button>`;
-}
-async function markMemberNotifsRead(mNo) {
-const year = document.getElementById("yearSelect").value;
-memberCloudNotifs = (memberCloudNotifs || []).map(n => (String(n.memberNo).trim() === String(mNo).trim() || String(n.memberNo).trim() === "ALL") ? { ...n, read: true } : n);
-renderMemberNotifications(mNo);
-try { await setDoc(doc(db, "years", String(year)), { memberNotifications: memberCloudNotifs.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true }); } catch (e) {}
-}
-async function notifyPushWorker(title, body, url, target = {}) {
-const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 6000);
-try {
-await fetch(PUSH_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-Alert-Secret": PUSH_WORKER_SECRET }, signal: ctrl.signal, body: JSON.stringify({ secret: PUSH_WORKER_SECRET, title, body, url, icon: `${location.origin}${location.pathname.replace(/[^/]*$/, "")}logo.png`, targetRole: target.role || "admin", targetMemberNo: target.memberNo ? String(target.memberNo).trim() : "" }) });
-} catch (e) {} finally { clearTimeout(timer); }
-}
-async function submitPaymentRequest() {
-const year = document.getElementById("yearSelect").value, monthIndices = getSelectedPayMonths(), amount = Number(document.getElementById("payAmount").value) || 0, admissionFee = Number(document.getElementById("payAdmissionFee").value) || 0, dueAmount = Number(document.getElementById("payDue").value) || 0, txFee = Number(document.getElementById("payFee").value) || 0, method = document.getElementById("payMethod").value, trxId = document.getElementById("payTrx").value.trim(), date = document.getElementById("payDate").value || new Date().toISOString().slice(0,10), msg = document.getElementById("payReqMsg"), cleanMemberNo = String(lastMemberStatement?.member?.no || memberNo).trim();
-if (!monthIndices.length || (amount + admissionFee) <= 0 || !trxId || !cleanMemberNo) { msg.style.color = "var(--red)"; msg.textContent = "মাস, পরিমাণ/ভর্তি ফি এবং Transaction ID দিন।"; return; }
-msg.style.color = "var(--secondary)"; msg.textContent = "সার্ভারে পাঠানো ও যাচাই হচ্ছে...";
-const mName = lastMemberStatement?.member?.name || ("Member " + cleanMemberNo), reqId = "REQ-" + Date.now();
-const newReq = { id: reqId, year: String(year), memberNo: cleanMemberNo, memberName: mName, monthIdx: monthIndices[0], monthIndices, amount, admissionFee, dueAmount, txFee, method, trxId, date, status: "Pending" };
-const newNotif = { id: "AN-" + Date.now(), reqId, memberNo: cleanMemberNo, message: `সদস্য ${cleanMemberNo} (${mName}) ${monthIndices.map(i => MONTHS[i]).join(", ")} মাসের জন্য ${fmt(amount)} পাঠিয়েছেন।`, time: new Date().toLocaleTimeString("en-US", { hour12: true }), read: false };
-try {
-const yearRef = doc(db, "years", String(year)), snap = await getDoc(yearRef), baseData = snap.exists() ? normalizeState(snap.data()) : normalizeState({});
-if (baseData.paymentRequests.some(r => String(r.trxId || "").trim().toLowerCase() === trxId.toLowerCase() && r.status !== "Rejected")) { msg.style.color = "var(--red)"; msg.textContent = "❌ এই Transaction ID ইতিমধ্যে ব্যবহৃত হয়েছে।"; return; }
-const cloudReqs = baseData.paymentRequests.slice(); cloudReqs.unshift(newReq);
-const cloudNotifs = baseData.adminNotifications.slice(); cloudNotifs.unshift(newNotif);
-await setDoc(yearRef, { members: baseData.members, records: baseData.records, incomesByMonth: toMonthMap(baseData.incomesByMonth), expensesByMonth: toMonthMap(baseData.expensesByMonth), investments: baseData.investments || [], admissionFee: Number(baseData.admissionFee) || 0, prevExpense: Number(baseData.prevExpense) || 0, prevNetBalance: Number(baseData.prevNetBalance) || 0, openingBalance: Number(baseData.openingBalance) || 0, paymentRequests: cloudReqs, adminNotifications: cloudNotifs.slice(0, 50), memberNotifications: (baseData.memberNotifications || []).slice(0, 100), activityLogs: (baseData.activityLogs || []).slice(0, 300), shareRate: baseData.shareRate, notices: baseData.notices || [], rules: baseData.rules || [], updatedAt: new Date().toISOString() }, { merge: true });
-localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(cloudReqs));
-document.getElementById("payAmount").value = ""; document.getElementById("payAdmissionFee").value = ""; document.getElementById("payDue").value = ""; document.getElementById("payFee").value = ""; document.getElementById("payTrx").value = "";
-msg.style.color = "var(--paid-fg)"; msg.textContent = "✅ পেমেন্ট রিকোয়েস্ট সার্ভারে সংরক্ষিত হয়েছে!";
-renderMemberPayReqs(cloudReqs.filter(r => String(r.memberNo).trim() === cleanMemberNo));
-await notifyPushWorker("AJSSS নতুন পেমেন্ট রিকোয়েস্ট", `সদস্য ${cleanMemberNo} (${mName}) ${fmt(amount)} পাঠিয়েছেন। TrxID: ${trxId}`, `${location.origin}${location.pathname}`, { role: "admin" });
-} catch (e) { msg.style.color = "var(--red)"; msg.textContent = "❌ ব্যর্থ: " + (e.message || e); }
-}
 function renderMemberPayReqs(reqs) {
 const body = document.getElementById("memberPayReqBody");
 if (!reqs.length) { body.innerHTML = `<tr><td colspan="10">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`; return; }
@@ -1258,7 +1337,7 @@ function editMemberPhone(mNo) { const entered = prompt(`সদস্য নং $
 function editMemberInfo(mNo) { const m = adminState.members.find(x => String(x.no) === String(mNo)); if (!m) return; const newName = prompt(`নতুন নাম:`, m.name || ""); if (!newName || !newName.trim()) return; const newShares = Number(prompt(`শেয়ার সংখ্যা:`, String(m.shares || 1))); if (!Number.isFinite(newShares) || newShares < 1) return; m.name = newName.trim(); m.shares = newShares; logAdminAction("MEMBER", `সদস্য ${mNo}-এর নাম/শেয়ার (${newName.trim()}, ${newShares}) আপডেট করা হয়েছে।`); renderAdminAll(); scheduleAutoSave(800); }
 function toBnDigits(val) { const map = {"0":"০","1":"১","2":"২","3":"৩","4":"৪","5":"৫","6":"৬","7":"৭","8":"৮","9":"৯"}; return String(val ?? "").replace(/[0-9]/g, d => map[d] || d); }
 function sendDueReminderWhatsApp(mNo, mName, mIdx, dueAmt) { const phone = getMemberPhone(mNo); if (!phone) { showInAppToast("নম্বর নেই", `সদস্য ${mNo} এর WhatsApp নম্বর আগে যোগ করুন।`); return; } const intl = normalizeIntlPhone(phone); const msg = `🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*\nসম্মানিত *${mName}* (নং: ${toBnDigits(mNo)}), ${MONTHS_BN[mIdx]} মাসের সঞ্চয় (৳${toBnDigits(dueAmt)}) বকেয়া আছে। সময়মতো জমা দেওয়ার অনুরোধ রইল।`; window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); }
-function sendWhatsAppForReq(reqId) { const year = document.getElementById("yearSelect").value, r = JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId); if (!r) return; let phone = getMemberPhone(r.memberNo) || r.phone || ""; if (!phone) { phone = prompt(`সদস্য ${r.memberNo} এর WhatsApp নম্বর:`, "") || ""; if (!phone.trim()) return; setMemberPhone(r.memberNo, phone.trim()); } const intlPhone = normalizeIntlPhone(phone), receiptUrl = `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}`; const msg = `🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*\nসম্মানিত *${r.memberName}* (${toBnDigits(r.memberNo)}), আপনার ${fmt(r.amount)} পেমেন্ট (${r.status})। রসিদ: ${receiptUrl}`; window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); }
+function sendWhatsAppForReq(reqId, reqYear = null) { const year = String(reqYear || document.getElementById("yearSelect").value), r = (adminState?.paymentRequests || []).find(x => x.id === reqId) || JSON.parse(localStorage.getItem(`ajsss_payreqs_${year}`) || "[]").find(x => x.id === reqId); if (!r) return; let phone = getMemberPhone(r.memberNo) || r.phone || ""; if (!phone) { phone = prompt(`সদস্য ${r.memberNo} এর WhatsApp নম্বর:`, "") || ""; if (!phone.trim()) return; setMemberPhone(r.memberNo, phone.trim()); } const intlPhone = normalizeIntlPhone(phone), receiptUrl = `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}`; const msg = `🌿 *আলোকিত যুব সমাজ সমবায় সমিতি*\nসম্মানিত *${r.memberName}* (${toBnDigits(r.memberNo)}), আপনার ${year} সালের ${fmt(r.amount)} পেমেন্ট (${r.status})। রসিদ: ${receiptUrl}`; window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); }
 
 function getDueMembersForSelectedMonth() {
 const mIdx = Number(document.getElementById("monthSelect").value), rate = Number(document.getElementById("shareRate").value) || 2000, year = document.getElementById("yearSelect").value;
@@ -1286,10 +1365,11 @@ const link = document.createElement("a"); link.download = `Due_List_${MONTHS[mId
 showInAppToast("PNG প্রস্তুত", `Due_List_${MONTHS[mIdx]}_${year}.png ডাউনলোড হয়েছে।`, "success");
 }
 
-function openEditReqModal(reqId) {
+function openEditReqModal(reqId, reqYear = null) {
 if (!adminState) return; const r = (adminState.paymentRequests || []).find(x => x.id === reqId); if (!r) return;
 const selectedMonths = new Set(Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(Number) : [Number(r.monthIdx) || 0]);
-document.getElementById("editReqId").value = r.id; document.getElementById("editReqAmount").value = Number(r.amount) || 0; document.getElementById("editReqAdmissionFee").value = Number(r.admissionFee) || 0; document.getElementById("editReqDue").value = Number(r.dueAmount) || 0; document.getElementById("editReqFee").value = Number(r.txFee) || 0; document.getElementById("editReqMethod").value = r.method || "Bank"; document.getElementById("editReqStatus").value = r.status || "Pending"; document.getElementById("editReqTrx").value = r.trxId || ""; document.getElementById("editReqDate").value = r.date || new Date().toISOString().slice(0,10);
+document.getElementById("editReqId").value = r.id; document.getElementById("editReqYear").value = String(reqYear || r.year || document.getElementById("yearSelect").value);
+document.getElementById("editReqAmount").value = Number(r.amount) || 0; document.getElementById("editReqAdmissionFee").value = Number(r.admissionFee) || 0; document.getElementById("editReqDue").value = Number(r.dueAmount) || 0; document.getElementById("editReqFee").value = Number(r.txFee) || 0; document.getElementById("editReqMethod").value = r.method || "Bank"; document.getElementById("editReqStatus").value = r.status || "Pending"; document.getElementById("editReqTrx").value = r.trxId || ""; document.getElementById("editReqDate").value = r.date || new Date().toISOString().slice(0,10);
 document.getElementById("editReqMonthsBox").innerHTML = MONTHS.map((mName, i) => `<label style="flex-direction:row;align-items:center;gap:4px;font-size:12px;cursor:pointer;"><input type="checkbox" value="${i}" ${selectedMonths.has(i) ? "checked" : ""} />${mName}</label>`).join("");
 document.getElementById("editReqModal").classList.add("open");
 }
@@ -1299,26 +1379,95 @@ if (!adminState) return; const reqId = document.getElementById("editReqId").valu
 const checkedMonths = Array.from(document.querySelectorAll("#editReqMonthsBox input[type='checkbox']:checked")).map(cb => Number(cb.value)).sort((a,b)=>a-b);
 r.monthIndices = checkedMonths.length ? checkedMonths : [Number(r.monthIdx) || 0]; r.monthIdx = r.monthIndices[0]; r.amount = Number(document.getElementById("editReqAmount").value) || 0; r.admissionFee = Number(document.getElementById("editReqAdmissionFee").value) || 0; r.dueAmount = Number(document.getElementById("editReqDue").value) || 0; r.txFee = Number(document.getElementById("editReqFee").value) || 0; r.method = document.getElementById("editReqMethod").value; r.status = document.getElementById("editReqStatus").value; r.trxId = document.getElementById("editReqTrx").value.trim(); r.date = document.getElementById("editReqDate").value || r.date;
 r.processedBy = adminEmail || "Admin";
+await syncGlobalInboxAlert(r, r.status);
 logAdminAction("PAYMENT", `রিকোয়েস্ট ${r.id} (সদস্য ${r.memberNo}) এডিট করে ${r.status} করা হয়েছে।`, { notifyAdmins: true, memberNo: r.memberNo });
 closeEditReqModal(); renderAdminAll(); await adminSave();
 }
-async function approvePayment(reqId, decision) {
-if (!adminState) return; const year = document.getElementById("yearSelect").value, list = adminState.paymentRequests || [], r = list.find(x => x.id === reqId); if (!r) return;
-if (r.status !== "Pending") { showInAppToast("ইতিমধ্যে সম্পন্ন", `এই রিকোয়েস্টটি ইতিমধ্যে ${r.processedBy || "একজন অ্যাডমিন"} কর্তৃক ${r.status} হয়েছে।`); return; }
-const actorName = adminEmail || "Admin"; r.status = decision; r.processedBy = actorName; r.processedAt = new Date().toLocaleTimeString("en-US", { hour12: true });
-const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx], rec = getRec(r.memberNo);
-if (decision === "Approved") targetMonths.forEach(mIdx => { rec.months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId + ` (By: ${actorName})` }; });
-const monthText = targetMonths.map(i => MONTHS[i]).join(", "), statusTextBn = decision === "Approved" ? "অনুমোদিত হয়েছে" : "বাতিল হয়েছে", memberMsg = `${monthText} মাসের ${fmt(r.amount)} পেমেন্ট ${statusTextBn}।`, adminSyncMsg = `✅ [${actorName}] সদস্য ${r.memberNo} (${r.memberName})-এর ${fmt(r.amount)} পেমেন্ট ${statusTextBn}।`;
-adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
-adminState.memberNotifications.unshift({ id: "MN-" + Date.now(), memberNo: String(r.memberNo).trim(), message: memberMsg, time: r.processedAt, read: false });
-adminState.adminNotifications = Array.isArray(adminState.adminNotifications) ? adminState.adminNotifications.slice() : [];
-adminState.adminNotifications.unshift({ id: "AN-DONE-" + Date.now(), reqId: r.id, memberNo: String(r.memberNo).trim(), message: adminSyncMsg, time: r.processedAt, read: false });
-logAdminAction("PAYMENT", `সদস্য ${r.memberNo} (${r.memberName})-এর ${fmt(r.amount)} পেমেন্ট ${statusTextBn}।`, { memberNo: r.memberNo });
-localStorage.setItem(`ajsss_payreqs_${year}`, JSON.stringify(list)); renderAdminAll(); await adminSave();
-const targetUrl = decision === "Approved" ? `${location.origin}${location.pathname}?receipt=${encodeURIComponent(r.id)}` : `${location.origin}${location.pathname}`;
-await notifyPushWorker(decision === "Approved" ? "AJSSS পেমেন্ট অনুমোদিত ✓" : "AJSSS পেমেন্ট বাতিল", `সদস্য ${r.memberNo} (${r.memberName}), ${memberMsg}`, targetUrl, { role: "member", memberNo: r.memberNo });
-await notifyPushWorker(decision === "Approved" ? `অ্যাডমিন আপডেট: অনুমোদিত (${actorName})` : `অ্যাডমিন আপডেট: বাতিল (${actorName})`, adminSyncMsg, `${location.origin}${location.pathname}`, { role: "admin" });
+
+function rollbackMonthsIfMatched(recordsObj, memberNo, targetMonths, trxId) {
+const key = Object.prototype.hasOwnProperty.call(recordsObj, memberNo) ? memberNo : String(memberNo);
+const rec = recordsObj[key];
+if (!rec || !Array.isArray(rec.months)) return;
+targetMonths.forEach((mIdx) => {
+const md = rec.months[mIdx];
+if (md && md.status === "Paid" && String(md.remark || "").includes(`TrxID: ${trxId}`)) {
+rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" };
 }
+});
+}
+
+async function approvePayment(reqId, decision, reqYear = null) {
+const activeYear = String(document.getElementById("yearSelect").value);
+const targetYear = String(reqYear || activeYear);
+const actorName = adminEmail || "Admin";
+const processedAt = new Date().toLocaleTimeString("en-US", { hour12: true });
+
+const applyDecisionToState = (stateObj) => {
+const list = stateObj.paymentRequests || [];
+const r = list.find(x => x.id === reqId);
+if (!r) return null;
+const prevStatus = r.status;
+r.status = decision;
+r.processedBy = actorName;
+r.processedAt = processedAt;
+r.year = targetYear;
+const targetMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices : [r.monthIdx];
+const key = Object.prototype.hasOwnProperty.call(stateObj.records, r.memberNo) ? r.memberNo : String(r.memberNo);
+if (!stateObj.records[key]) {
+stateObj.records[key] = { prevYear: 0, prevDividend: 0, months: Array.from({ length: 12 }, () => ({ date: "", method: "", status: "Due", remark: "" })) };
+}
+if (decision === "Approved") {
+targetMonths.forEach(mIdx => {
+stateObj.records[key].months[mIdx] = { date: r.date, method: r.method, status: "Paid", remark: "TrxID: " + r.trxId + ` (By: ${actorName})` };
+});
+} else if (prevStatus === "Approved") {
+rollbackMonthsIfMatched(stateObj.records, r.memberNo, targetMonths, r.trxId);
+}
+const monthText = targetMonths.map(i => MONTHS[i]).join(", ");
+const statusTextBn = decision === "Approved" ? "অনুমোদিত হয়েছে" : (decision === "Rejected" ? "বাতিল হয়েছে" : "পুনরায় Pending করা হয়েছে");
+const memberMsg = `${targetYear} সালের ${monthText} মাসের ${fmt(r.amount)} পেমেন্ট ${statusTextBn}।`;
+const adminSyncMsg = `↩️ [${actorName}] [${targetYear}] সদস্য ${r.memberNo} (${r.memberName})-এর ${fmt(r.amount)} পেমেন্ট (${prevStatus} → ${decision})।`;
+stateObj.memberNotifications = Array.isArray(stateObj.memberNotifications) ? stateObj.memberNotifications.slice() : [];
+stateObj.memberNotifications.unshift({ id: "MN-" + Date.now(), memberNo: String(r.memberNo).trim(), message: memberMsg, time: processedAt, read: false });
+stateObj.adminNotifications = Array.isArray(stateObj.adminNotifications) ? stateObj.adminNotifications.slice() : [];
+stateObj.adminNotifications.unshift({ id: "AN-DONE-" + Date.now(), reqId: r.id, memberNo: String(r.memberNo).trim(), message: adminSyncMsg, time: processedAt, read: false });
+return { r, prevStatus, memberMsg, adminSyncMsg };
+};
+
+if (targetYear === activeYear && adminState) {
+const res = applyDecisionToState(adminState);
+if (!res) return;
+logAdminAction("PAYMENT", `[${targetYear}] সদস্য ${res.r.memberNo} (${res.r.memberName})-এর ${fmt(res.r.amount)} পেমেন্ট ${res.prevStatus} → ${decision}।`, { memberNo: res.r.memberNo });
+localStorage.setItem(`ajsss_payreqs_${targetYear}`, JSON.stringify(adminState.paymentRequests || []));
+await syncGlobalInboxAlert(res.r, decision);
+renderAdminAll();
+await adminSave();
+const targetUrl = decision === "Approved" ? `${location.origin}${location.pathname}?receipt=${encodeURIComponent(res.r.id)}` : `${location.origin}${location.pathname}`;
+await notifyPushWorker(`AJSSS পেমেন্ট আপডেট (${decision})`, `সদস্য ${res.r.memberNo} (${res.r.memberName}), ${res.memberMsg}`, targetUrl, { role: "member", memberNo: res.r.memberNo });
+await notifyPushWorker(`অ্যাডমিন আপডেট: ${decision} (${actorName})`, res.adminSyncMsg, `${location.origin}${location.pathname}`, { role: "admin" });
+return;
+}
+
+try {
+const yearRef = doc(db, "years", targetYear);
+const snap = await getDoc(yearRef);
+if (!snap.exists()) { showInAppToast("পাওয়া যায়নি", `${targetYear} সালের ডাটা পাওয়া যায়নি।`); return; }
+const yData = normalizeState(snap.data());
+const res = applyDecisionToState(yData);
+if (!res) { showInAppToast("পাওয়া যায়নি", `${targetYear} সালে রিকোয়েস্টটি পাওয়া যায়নি।`); return; }
+await setDoc(yearRef, {
+records: yData.records,
+paymentRequests: yData.paymentRequests,
+memberNotifications: yData.memberNotifications.slice(0, 100),
+updatedAt: new Date().toISOString()
+}, { merge: true });
+await syncGlobalInboxAlert(res.r, decision);
+logAdminAction("PAYMENT", `[${targetYear}] সদস্য ${res.r.memberNo} (${res.r.memberName})-এর ${fmt(res.r.amount)} পেমেন্ট ${res.prevStatus} → ${decision}।`, { notifyAdmins: true, memberNo: res.r.memberNo });
+await adminSave();
+showInAppToast("সিদ্ধান্ত আপডেট", `${targetYear} সালের রিকোয়েস্ট ${decision} করা হয়েছে।`, "success");
+} catch (e) { showInAppToast("ব্যর্থ", e.message || e); }
+}
+
 function switchAdminTab(t) { ["savings","totalsavings","totaldividend","monthly","approvals","investments","yearly","ie","notices","activity"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
 function computeMonthlyIE() {
 const rate = Number(document.getElementById("shareRate").value) || 2000, admissionFee = Number(adminState?.admissionFee) || 0, prevExpense = Number(adminState?.prevExpense) || 0, prevNetBalance = Number(adminState?.prevNetBalance) || 0;
@@ -1377,8 +1526,20 @@ const mIdx = Number(document.getElementById("monthSelect").value), rate = Number
 adminState.members.forEach((m, idx) => { if (q && !m.name.toLowerCase().includes(q) && !String(m.no).includes(q)) return; const rec = getRec(m.no), md = rec.months[mIdx] || { date: "", method: "", status: "Due", remark: "" }; if (statusFilter === "DUE" && md.status === "Paid") return; if (statusFilter === "PAID" && md.status !== "Paid") return; const pm = PAY_METHODS.map(p=>`<option value="${p}" ${md.method===p?'selected':''}>${p||'-- মাধ্যম --'}</option>`).join(""), curPhone = getMemberPhone(m.no) || m.phone || "", dueAmt = (Number(m.shares)||0) * rate; const remindBtn = md.status !== "Paid" ? `<button type="button" class="del-btn" onclick="sendDueReminderWhatsApp('${m.no}','${m.name.replace(/'/g,"")}',${mIdx},${dueAmt})">বকেয়া</button>` : ""; const receiptBtn = md.status === "Paid" ? `<button type="button" class="btn-teal" onclick="downloadManualReceipt('${m.no}',${mIdx})">🧾 রসিদ</button>` : `<span style="font-size:11px;color:var(--muted);">Due</span>`; body.insertAdjacentHTML("beforeend", `<tr><td>${idx+1}</td><td><b>${m.no}</b></td><td class="name-col">${m.name}</td><td>${m.shares}</td><td class="num">${fmt(dueAmt)}</td><td><input type="text" style="width:95px" value="${md.date||''}" onchange="setMonthField('${m.no}',${mIdx},'date',this.value)" /></td><td><select onchange="setMonthField('${m.no}',${mIdx},'method',this.value)">${pm}</select></td><td><select onchange="setMonthField('${m.no}',${mIdx},'status',this.value)"><option value="Due" ${md.status==='Due'?'selected':''}>Due</option><option value="Paid" ${md.status==='Paid'?'selected':''}>Paid</option></select></td><td><input type="text" value="${md.remark||''}" onchange="setMonthField('${m.no}',${mIdx},'remark',this.value)" /></td><td>${receiptBtn}</td><td><button type="button" class="btn-gold" onclick="editMemberPhone('${m.no}')">${curPhone ? '✏️ ' + curPhone : '+ নম্বর'}</button> ${remindBtn}</td><td><button type="button" class="btn-teal" onclick="editMemberInfo('${m.no}')">নাম/শেয়ার</button></td></tr>`); });
 }
 function renderAdminApprovals() {
-const reqs = adminState.paymentRequests || [];
-document.getElementById("adminApprovalBody").innerHTML = reqs.length ? reqs.map(r => { const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending"), mLbl = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(i => MONTHS[i]).join(', ') : MONTHS[r.monthIdx], byHtml = r.processedBy ? `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">by ${r.processedBy}</div>` : ""; return `<tr><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span>${byHtml}</td><td><button class="btn-gold" onclick="openEditReqModal('${r.id}')">Edit</button> <button class="btn-teal" onclick="approvePayment('${r.id}','Approved')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected')">Reject</button></td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}')">WhatsApp</button></td></tr>`; }).join("") : `<tr><td colspan="11">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
+const activeYear = String(document.getElementById("yearSelect")?.value || "");
+const curReqs = (adminState?.paymentRequests || []).map(r => ({ ...r, year: String(r.year || activeYear) }));
+const crossReqs = (globalInboxAlerts || []).filter(it => it.status === "Pending" && String(it.year) !== activeYear && !curReqs.some(c => c.id === it.id));
+const reqs = [...crossReqs, ...curReqs];
+document.getElementById("adminApprovalBody").innerHTML = reqs.length ? reqs.map(r => {
+const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending");
+const mLbl = r.monthLabel || (Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(i => MONTHS[i]).join(', ') : MONTHS[r.monthIdx]);
+const byHtml = r.processedBy ? `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">by ${r.processedBy}</div>` : "";
+const rYear = String(r.year || activeYear);
+const isCross = rYear !== activeYear;
+const editBtn = isCross ? `<button class="btn-gold" onclick="jumpToRequestYear('${rYear}')">খুলুন</button>` : `<button class="btn-gold" onclick="openEditReqModal('${r.id}','${rYear}')">Edit</button>`;
+const undoBtn = (!isCross && r.status !== "Pending") ? `<button class="btn-gold" onclick="approvePayment('${r.id}','Pending','${rYear}')">Undo</button>` : "";
+return `<tr><td><b>${rYear}</b></td><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span>${byHtml}</td><td>${editBtn} <button class="btn-teal" onclick="approvePayment('${r.id}','Approved','${rYear}')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected','${rYear}')">Reject</button> ${undoBtn}</td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}','${rYear}')">WhatsApp</button></td></tr>`;
+}).join("") : `<tr><td colspan="12">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
 }
 function updateAdminAdmissionFee(val) { adminState.admissionFee = Number(val)||0; logAdminAction("IE", `ভর্তি ফি ${fmt(val)} করা হয়েছে।`); renderAdminAll(); scheduleAutoSave(800); }
 function addIncome() { const mIdx=Number(document.getElementById("ieMonthSelect").value), t=document.getElementById("incTitle").value.trim(), a=Number(document.getElementById("incAmount").value)||0; if(!t||a<=0)return; adminState.incomesByMonth[mIdx].push({title:t,amount:a}); logAdminAction("IE", `${MONTHS[mIdx]} মাসে আয় যোগ: ${t} (${fmt(a)})।`); document.getElementById("incTitle").value=""; document.getElementById("incAmount").value=""; renderAdminAll(); scheduleAutoSave(800); }
@@ -1412,7 +1573,7 @@ togglePinEye, doLogin, doLogout, onYearChange, enablePushNotifications,
 uploadMemberAvatar, saveMemberProfileInfo, showPasswordResetHelp,
 syncRateFromSavings, syncRateFromMonthly, carryoverYearToNext,
 togglePayMonthMenu, onPayMonthChange, submitPaymentRequest,
-markAdminNotifsRead, markMemberNotifsRead,
+jumpToRequestYear, markAdminNotifsRead, markMemberNotifsRead,
 renderAdminActivityLog, markActivityRead, downloadActivityLogCSV,
 downloadReceipt, downloadManualReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF, downloadBackupJSON,
 adminLoad, adminSave, addMemberWithPin, viewMemberPin, resetMemberPassword,
@@ -1428,7 +1589,7 @@ addNotice, delNotice, saveNoticesAndRules,
 downloadAllDetailsCSV, downloadAllDetailsExcel, downloadFullReportPrint
 });
 
-window.addEventListener("online", () => { if (role === "admin") startAdminLiveSync(); else if (role === "member") startMemberLiveSync(); });
+window.addEventListener("online", () => { if (role === "admin") { startAdminLiveSync(); startAdminCrossYearInboxSync(); } else if (role === "member") startMemberLiveSync(); });
 window.addEventListener("offline", () => setPill("অফলাইন (লোকাল মোড)"));
 
 buildYearOptions(2026, 10);
