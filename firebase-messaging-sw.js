@@ -12,49 +12,40 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
+const LOGO_URL = new URL("./logo.png", self.location.href).toString();
+const DEFAULT_URL = new URL("./", self.location.href).toString();
 
 messaging.onBackgroundMessage((payload) => {
-  const n = payload.notification || {};
-  const d = payload.data || {};
-  const title = n.title || d.title || "AJSSS আপডেট";
-  const options = {
-    body: n.body || d.body || "নতুন নোটিফিকেশন এসেছে।",
-    icon: n.icon || d.icon || "./logo.png",
-    badge: "./logo.png",
-    data: { url: d.url || n.click_action || "./" }
-  };
-  self.registration.showNotification(title, options);
-});
+  const title = payload.notification?.title || payload.data?.title || "AJSSS আপডেট";
+  const body = payload.notification?.body || payload.data?.body || "নতুন নোটিফিকেশন এসেছে।";
+  const icon = payload.data?.icon || payload.notification?.icon || LOGO_URL;
+  const badge = payload.data?.badge || icon;
+  const url = payload.data?.url || payload.fcmOptions?.link || DEFAULT_URL;
 
-self.addEventListener("push", (event) => {
-  if (!event.data) return;
-  let payload = {};
-  try { payload = event.data.json(); } catch (e) { payload = { notification: { body: event.data.text() } }; }
-  if (payload.fcmMessageId) return;
-  const n = payload.notification || payload;
-  const d = payload.data || {};
-  const title = n.title || d.title || "AJSSS আপডেট";
-  const options = {
-    body: n.body || d.body || "নতুন নোটিফিকেশন এসেছে।",
-    icon: n.icon || d.icon || "./logo.png",
-    badge: "./logo.png",
-    data: { url: d.url || n.url || "./" }
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
+  self.registration.showNotification(title, {
+    body,
+    icon,
+    badge,
+    image: payload.data?.image || undefined,
+    data: { url },
+    tag: payload.data?.tag || "ajsss-alert",
+    renotify: true
+  });
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "./";
+  const targetUrl = event.notification.data?.url || DEFAULT_URL;
+
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const client of list) {
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
         if ("focus" in client) {
-          client.navigate(targetUrl);
+          client.navigate(targetUrl).catch(() => {});
           return client.focus();
         }
       }
-      return clients.openWindow(targetUrl);
+      if (clients.openWindow) return clients.openWindow(targetUrl);
     })
   );
 });
