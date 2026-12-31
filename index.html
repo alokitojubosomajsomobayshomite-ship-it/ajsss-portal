@@ -100,6 +100,7 @@ box-shadow: 0 8px 24px rgba(4, 40, 38, 0.22);
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 select, input[type="number"], input[type="text"], input[type="password"], input[type="date"], textarea { padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; background: #fff; }
 button { border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-teal { background: var(--secondary); color: #fff; }
 .btn-gold { background: var(--gold-soft); color: var(--gold-fg); border: 1px solid #eab308; }
@@ -693,6 +694,7 @@ let lastNotifIds = new Set();
 let audioCtx = null;
 let messagingListenerBound = false;
 let pendingReceiptId = new URLSearchParams(location.search).get("receipt") || "";
+const actionInFlight = new Set();
 
 function fmt(n) { return "৳" + Math.round(Number(n)||0).toLocaleString("en-IN"); }
 function setPill(t) { const el = document.getElementById("syncPill"); if (el) el.textContent = t; }
@@ -1376,12 +1378,72 @@ document.getElementById("editReqModal").classList.add("open");
 function closeEditReqModal() { document.getElementById("editReqModal").classList.remove("open"); }
 async function saveEditedPaymentRequest() {
 if (!adminState) return; const reqId = document.getElementById("editReqId").value, r = (adminState.paymentRequests || []).find(x => x.id === reqId); if (!r) return;
+const actorName = adminEmail || "Admin";
+const prevStatus = r.status || "Pending";
+const prevAmount = Number(r.amount) || 0;
+const prevAdm = Number(r.admissionFee) || 0;
+const prevDue = Number(r.dueAmount) || 0;
+const prevFee = Number(r.txFee) || 0;
+const prevMethod = r.method || "Bank";
+const prevTrx = r.trxId || "";
+const prevDate = r.date || "";
+const prevMonths = Array.isArray(r.monthIndices) && r.monthIndices.length ? r.monthIndices.map(Number).sort((a,b)=>a-b) : [Number(r.monthIdx) || 0];
+
 const checkedMonths = Array.from(document.querySelectorAll("#editReqMonthsBox input[type='checkbox']:checked")).map(cb => Number(cb.value)).sort((a,b)=>a-b);
-r.monthIndices = checkedMonths.length ? checkedMonths : [Number(r.monthIdx) || 0]; r.monthIdx = r.monthIndices[0]; r.amount = Number(document.getElementById("editReqAmount").value) || 0; r.admissionFee = Number(document.getElementById("editReqAdmissionFee").value) || 0; r.dueAmount = Number(document.getElementById("editReqDue").value) || 0; r.txFee = Number(document.getElementById("editReqFee").value) || 0; r.method = document.getElementById("editReqMethod").value; r.status = document.getElementById("editReqStatus").value; r.trxId = document.getElementById("editReqTrx").value.trim(); r.date = document.getElementById("editReqDate").value || r.date;
-r.processedBy = adminEmail || "Admin";
+const nextMonths = checkedMonths.length ? checkedMonths : [Number(r.monthIdx) || 0];
+const nextAmount = Number(document.getElementById("editReqAmount").value) || 0;
+const nextAdm = Number(document.getElementById("editReqAdmissionFee").value) || 0;
+const nextDue = Number(document.getElementById("editReqDue").value) || 0;
+const nextFee = Number(document.getElementById("editReqFee").value) || 0;
+const nextMethod = document.getElementById("editReqMethod").value;
+const nextStatus = document.getElementById("editReqStatus").value;
+const nextTrx = document.getElementById("editReqTrx").value.trim();
+const nextDate = document.getElementById("editReqDate").value || r.date;
+
+const hasChange = (
+prevStatus !== nextStatus ||
+prevAmount !== nextAmount ||
+prevAdm !== nextAdm ||
+prevDue !== nextDue ||
+prevFee !== nextFee ||
+prevMethod !== nextMethod ||
+prevTrx !== nextTrx ||
+prevDate !== nextDate ||
+JSON.stringify(prevMonths) !== JSON.stringify(nextMonths)
+);
+
+if (!hasChange) {
+closeEditReqModal();
+showInAppToast("কোনো পরিবর্তন নেই", "এডিটে কোনো তথ্য বদলানো হয়নি, তাই নোটিফিকেশন পাঠানো হয়নি।");
+return;
+}
+
+r.monthIndices = nextMonths; r.monthIdx = nextMonths[0]; r.amount = nextAmount; r.admissionFee = nextAdm; r.dueAmount = nextDue; r.txFee = nextFee; r.method = nextMethod; r.status = nextStatus; r.trxId = nextTrx; r.date = nextDate;
+r.processedBy = actorName;
+r.processedAt = new Date().toLocaleTimeString("en-US", { hour12: true });
+
+if (prevStatus === "Approved" && nextStatus !== "Approved") {
+rollbackMonthsIfMatched(adminState.records, r.memberNo, prevMonths, prevTrx);
+} else if (nextStatus === "Approved") {
+const key = Object.prototype.hasOwnProperty.call(adminState.records, r.memberNo) ? r.memberNo : String(r.memberNo);
+if (!adminState.records[key]) {
+adminState.records[key] = { prevYear: 0, prevDividend: 0, months: Array.from({ length: 12 }, () => ({ date: "", method: "", status: "Due", remark: "" })) };
+}
+nextMonths.forEach(mIdx => {
+adminState.records[key].months[mIdx] = { date: nextDate, method: nextMethod, status: "Paid", remark: "TrxID: " + nextTrx + ` (By: ${actorName})` };
+});
+}
+
+const year = String(document.getElementById("editReqYear").value || r.year || document.getElementById("yearSelect").value);
+const changeSummary = `রিকোয়েস্ট ${r.id} (সদস্য ${r.memberNo}) এডিট: ${prevStatus} → ${nextStatus}, ${fmt(nextAmount)}।`;
+adminState.memberNotifications = Array.isArray(adminState.memberNotifications) ? adminState.memberNotifications.slice() : [];
+adminState.memberNotifications.unshift({ id: "MN-EDIT-" + Date.now(), memberNo: String(r.memberNo).trim(), message: `${year} সালের পেমেন্ট রিকোয়েস্ট (${r.trxId}) এডিট করে ${nextStatus} করা হয়েছে।`, time: r.processedAt, read: false });
+
 await syncGlobalInboxAlert(r, r.status);
-logAdminAction("PAYMENT", `রিকোয়েস্ট ${r.id} (সদস্য ${r.memberNo}) এডিট করে ${r.status} করা হয়েছে।`, { notifyAdmins: true, memberNo: r.memberNo });
+logAdminAction("PAYMENT", changeSummary, { notifyAdmins: true, memberNo: r.memberNo });
 closeEditReqModal(); renderAdminAll(); await adminSave();
+await notifyPushWorker(`AJSSS পেমেন্ট এডিট (${nextStatus})`, `[${actorName}] সদস্য ${r.memberNo} (${r.memberName})-এর পেমেন্ট এডিট হয়েছে (${fmt(nextAmount)})।`, `${location.origin}${location.pathname}`, { role: "member", memberNo: r.memberNo });
+await notifyPushWorker(`অ্যাডমিন এডিট (${actorName})`, changeSummary, `${location.origin}${location.pathname}`, { role: "admin" });
 }
 
 function rollbackMonthsIfMatched(recordsObj, memberNo, targetMonths, trxId) {
@@ -1399,6 +1461,11 @@ rec.months[mIdx] = { date: "", method: "", status: "Due", remark: "" };
 async function approvePayment(reqId, decision, reqYear = null) {
 const activeYear = String(document.getElementById("yearSelect").value);
 const targetYear = String(reqYear || activeYear);
+const lockKey = `${targetYear}:${reqId}:${decision}`;
+if (actionInFlight.has(lockKey)) return;
+actionInFlight.add(lockKey);
+
+try {
 const actorName = adminEmail || "Admin";
 const processedAt = new Date().toLocaleTimeString("en-US", { hour12: true });
 
@@ -1407,6 +1474,12 @@ const list = stateObj.paymentRequests || [];
 const r = list.find(x => x.id === reqId);
 if (!r) return null;
 const prevStatus = r.status;
+
+// ইতিমধ্যে একই অবস্থায় থাকলে (যেমন Approved অবস্থায় আবার Approve) দ্বিতীয়বার কোনো আপডেট বা নোটিফিকেশন নয়
+if (prevStatus === decision) {
+return { alreadySame: true, r, prevStatus };
+}
+
 r.status = decision;
 r.processedBy = actorName;
 r.processedAt = processedAt;
@@ -1424,19 +1497,23 @@ stateObj.records[key].months[mIdx] = { date: r.date, method: r.method, status: "
 rollbackMonthsIfMatched(stateObj.records, r.memberNo, targetMonths, r.trxId);
 }
 const monthText = targetMonths.map(i => MONTHS[i]).join(", ");
-const statusTextBn = decision === "Approved" ? "অনুমোদিত হয়েছে" : (decision === "Rejected" ? "বাতিল হয়েছে" : "পুনরায় Pending করা হয়েছে");
+const statusTextBn = decision === "Approved" ? "অনুমোদিত হয়েছে" : (decision === "Rejected" ? "বাতিল হয়েছে" : "পুনরায় Pending (Undo) করা হয়েছে");
 const memberMsg = `${targetYear} সালের ${monthText} মাসের ${fmt(r.amount)} পেমেন্ট ${statusTextBn}।`;
 const adminSyncMsg = `↩️ [${actorName}] [${targetYear}] সদস্য ${r.memberNo} (${r.memberName})-এর ${fmt(r.amount)} পেমেন্ট (${prevStatus} → ${decision})।`;
 stateObj.memberNotifications = Array.isArray(stateObj.memberNotifications) ? stateObj.memberNotifications.slice() : [];
 stateObj.memberNotifications.unshift({ id: "MN-" + Date.now(), memberNo: String(r.memberNo).trim(), message: memberMsg, time: processedAt, read: false });
 stateObj.adminNotifications = Array.isArray(stateObj.adminNotifications) ? stateObj.adminNotifications.slice() : [];
 stateObj.adminNotifications.unshift({ id: "AN-DONE-" + Date.now(), reqId: r.id, memberNo: String(r.memberNo).trim(), message: adminSyncMsg, time: processedAt, read: false });
-return { r, prevStatus, memberMsg, adminSyncMsg };
+return { alreadySame: false, r, prevStatus, memberMsg, adminSyncMsg };
 };
 
 if (targetYear === activeYear && adminState) {
 const res = applyDecisionToState(adminState);
 if (!res) return;
+if (res.alreadySame) {
+showInAppToast("ইতিমধ্যে সম্পন্ন", `এই পেমেন্টটি ইতিমধ্যে ${res.prevStatus} অবস্থায় আছে (by ${res.r.processedBy || "Admin"})।`);
+return;
+}
 logAdminAction("PAYMENT", `[${targetYear}] সদস্য ${res.r.memberNo} (${res.r.memberName})-এর ${fmt(res.r.amount)} পেমেন্ট ${res.prevStatus} → ${decision}।`, { memberNo: res.r.memberNo });
 localStorage.setItem(`ajsss_payreqs_${targetYear}`, JSON.stringify(adminState.paymentRequests || []));
 await syncGlobalInboxAlert(res.r, decision);
@@ -1455,6 +1532,10 @@ if (!snap.exists()) { showInAppToast("পাওয়া যায়নি", `${targe
 const yData = normalizeState(snap.data());
 const res = applyDecisionToState(yData);
 if (!res) { showInAppToast("পাওয়া যায়নি", `${targetYear} সালে রিকোয়েস্টটি পাওয়া যায়নি।`); return; }
+if (res.alreadySame) {
+showInAppToast("ইতিমধ্যে সম্পন্ন", `${targetYear} সালের এই পেমেন্টটি ইতিমধ্যে ${res.prevStatus} অবস্থায় আছে।`);
+return;
+}
 await setDoc(yearRef, {
 records: yData.records,
 paymentRequests: yData.paymentRequests,
@@ -1466,6 +1547,9 @@ logAdminAction("PAYMENT", `[${targetYear}] সদস্য ${res.r.memberNo} (${
 await adminSave();
 showInAppToast("সিদ্ধান্ত আপডেট", `${targetYear} সালের রিকোয়েস্ট ${decision} করা হয়েছে।`, "success");
 } catch (e) { showInAppToast("ব্যর্থ", e.message || e); }
+} finally {
+actionInFlight.delete(lockKey);
+}
 }
 
 function switchAdminTab(t) { ["savings","totalsavings","totaldividend","monthly","approvals","investments","yearly","ie","notices","activity"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
@@ -1537,8 +1621,14 @@ const byHtml = r.processedBy ? `<div style="font-size:10.5px;color:var(--muted);
 const rYear = String(r.year || activeYear);
 const isCross = rYear !== activeYear;
 const editBtn = isCross ? `<button class="btn-gold" onclick="jumpToRequestYear('${rYear}')">খুলুন</button>` : `<button class="btn-gold" onclick="openEditReqModal('${r.id}','${rYear}')">Edit</button>`;
+const approveBtn = r.status === "Approved"
+? `<button class="btn-teal" disabled title="ইতিমধ্যে Approved">Approved ✓</button>`
+: `<button class="btn-teal" onclick="approvePayment('${r.id}','Approved','${rYear}')">Approve</button>`;
+const rejectBtn = r.status === "Rejected"
+? `<button class="btn-danger" disabled title="ইতিমধ্যে Rejected">Rejected</button>`
+: `<button class="btn-danger" onclick="approvePayment('${r.id}','Rejected','${rYear}')">Reject</button>`;
 const undoBtn = (!isCross && r.status !== "Pending") ? `<button class="btn-gold" onclick="approvePayment('${r.id}','Pending','${rYear}')">Undo</button>` : "";
-return `<tr><td><b>${rYear}</b></td><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span>${byHtml}</td><td>${editBtn} <button class="btn-teal" onclick="approvePayment('${r.id}','Approved','${rYear}')">Approve</button> <button class="btn-danger" onclick="approvePayment('${r.id}','Rejected','${rYear}')">Reject</button> ${undoBtn}</td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}','${rYear}')">WhatsApp</button></td></tr>`;
+return `<tr><td><b>${rYear}</b></td><td><b>${r.memberNo}</b></td><td class="name-col">${r.memberName}</td><td>${mLbl}</td><td class="num">${fmt(r.amount)}</td><td class="num">${fmt(r.admissionFee||0)}</td><td>${r.method}</td><td>${r.trxId}</td><td>${r.date}</td><td><span class="${badge}">${r.status}</span>${byHtml}</td><td>${editBtn} ${approveBtn} ${rejectBtn} ${undoBtn}</td><td><button class="btn-gold" onclick="sendWhatsAppForReq('${r.id}','${rYear}')">WhatsApp</button></td></tr>`;
 }).join("") : `<tr><td colspan="12">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
 }
 function updateAdminAdmissionFee(val) { adminState.admissionFee = Number(val)||0; logAdminAction("IE", `ভর্তি ফি ${fmt(val)} করা হয়েছে।`); renderAdminAll(); scheduleAutoSave(800); }
