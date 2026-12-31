@@ -842,9 +842,12 @@ if (!("serviceWorker" in navigator)) {
 showInAppToast("SW সাপোর্ট নেই", "এই ব্রাউজারে Service Worker সাপোর্ট করে না।");
 return null;
 }
-const swUrl = "./firebase-messaging-sw.js?v=10";
+const swUrl = "./firebase-messaging-sw.js";
 try {
-const reg = await navigator.serviceWorker.register(swUrl, { scope: "./" });
+const reg = await navigator.serviceWorker.register(swUrl, {
+scope: "./",
+updateViaCache: "none"
+});
 await reg.update().catch(() => {});
 return reg;
 } catch (e) {
