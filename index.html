@@ -839,8 +839,17 @@ try { new Notification(title, { body, icon: LOGO_SRC, badge: LOGO_SRC }); } catc
 }
 async function registerServiceWorkerSafe() {
 if (!("serviceWorker" in navigator)) return null;
-const swUrl = "./firebase-messaging-sw.js?v=8";
-try { const existing = await navigator.serviceWorker.getRegistration("./"); if (existing) { await existing.update().catch(() => {}); return existing; } return await navigator.serviceWorker.register(swUrl, { scope: "./" }); } catch (e) { return null; }
+const swUrl = "./firebase-messaging-sw.js?v=9";
+try {
+const existing = await navigator.serviceWorker.getRegistration("./");
+if (existing) {
+await existing.update().catch(() => {});
+return existing;
+}
+return await navigator.serviceWorker.register(swUrl, { scope: "./" });
+} catch (e) {
+return null;
+}
 }
 async function enablePushNotifications(silent = false) {
 const btn = document.getElementById("pushEnableBtn");
@@ -850,7 +859,12 @@ try {
 let perm = Notification.permission; if (perm === "default") perm = await Notification.requestPermission();
 if (perm !== "granted") { if (btn) btn.textContent = "🔕 ইন-অ্যাপ অ্যালার্ট চালু"; return; }
 if (btn) btn.textContent = "⏳ চালু হচ্ছে...";
-const reg = await registerServiceWorkerSafe(); if (!reg) { if (btn) btn.textContent = "🔔 ইন-অ্যাপ অ্যালার্ট চালু"; return; }
+const reg = await registerServiceWorkerSafe();
+if (!reg) {
+if (btn) btn.textContent = "🔔 Push চালু করুন";
+if (!silent) showInAppToast("Service Worker ত্রুটি", "firebase-messaging-sw.js লোড হয়নি। ব্রাউজার ক্যাশ ক্লিয়ার করে আবার চেষ্টা করুন।");
+return;
+}
 const messaging = getMessaging(app);
 const fcmToken = await getToken(messaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
 if (fcmToken && auth.currentUser) {
@@ -860,7 +874,10 @@ await setDoc(doc(db, "fcmTokens", docId), { authUid: auth.currentUser.uid, email
 if (!messagingListenerBound) { messagingListenerBound = true; onMessage(messaging, (payload) => { showBrowserNotification(payload.notification?.title || "AJSSS আপডেট", payload.notification?.body || "নতুন আপডেট এসেছে।", "success"); }); }
 if (btn) btn.textContent = "✅ Push চালু আছে";
 }
-} catch (e) { if (btn) btn.textContent = "🔔 Push চালু করুন"; if (!silent) showInAppToast("Push ফলব্যাক", "ইন-অ্যাপ টোস্ট ও সাউন্ড চালু আছে।"); }
+} catch (e) {
+if (btn) btn.textContent = "🔔 Push চালু করুন";
+if (!silent) showInAppToast("Push ফলব্যাক", (e?.code || e?.message || "ইন-অ্যাপ টোস্ট ও সাউন্ড চালু আছে।"));
+}
 }
 
 function buildYearOptions(startYear = 2026, aheadYears = 10) {
@@ -1083,7 +1100,7 @@ document.getElementById("savingsSubtitle").textContent = `বছর: ${y} | ভ�
 if (role === "admin") startAdminLiveSync(); else startMemberLiveSync();
 }
 function syncRateFromSavings() { document.getElementById("shareRate").value = document.getElementById("savingsRate").value; renderAdminAll(); scheduleAutoSave(800); }
-function syncRateFromMonthly() { document.getElementById("shareRate").value = document.getElementById("shareRate").value; renderAdminAll(); scheduleAutoSave(800); }
+function syncRateFromMonthly() { document.getElementById("savingsRate").value = document.getElementById("shareRate").value; renderAdminAll(); scheduleAutoSave(800); }
 
 async function syncGlobalInboxAlert(reqObj, statusOverride = null) {
 try {
