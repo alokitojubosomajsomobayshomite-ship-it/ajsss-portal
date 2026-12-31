@@ -12,44 +12,32 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-const LOGO_URL = new URL("./logo.png", self.location.href).toString();
-const DEFAULT_URL = new URL("./", self.location.href).toString();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || payload.data?.title || "AJSSS আপডেট";
-  const body = payload.notification?.body || payload.data?.body || "নতুন নোটিফিকেশন এসেছে।";
-  const icon = payload.data?.icon || payload.notification?.icon || LOGO_URL;
-  const badge = payload.data?.badge || icon;
-  const url = payload.data?.url || payload.fcmOptions?.link || DEFAULT_URL;
+  const title = (payload && payload.notification && payload.notification.title) || (payload && payload.data && payload.data.title) || "AJSSS আপডেট";
+  const body = (payload && payload.notification && payload.notification.body) || (payload && payload.data && payload.data.body) || "নতুন নোটিফিকেশন এসেছে।";
+  const url = (payload && payload.data && payload.data.url) || "./";
 
-  const options = {
+  return self.registration.showNotification(title, {
     body,
-    icon,
-    badge,
+    icon: "./logo.png",
+    badge: "./logo.png",
     data: { url },
-    tag: payload.data?.tag || "ajsss-alert",
+    tag: (payload && payload.data && payload.data.tag) || "ajsss-alert",
     renotify: true
-  };
-
-  if (payload.data?.image) {
-    options.image = payload.data.image;
-  }
-
-  return self.registration.showNotification(title, options);
+  });
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || DEFAULT_URL;
-
+  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || "./";
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clientList) => {
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ("focus" in client) {
-          try {
-            await client.navigate(targetUrl);
-          } catch (_) {}
-          return client.focus();
+          client.focus();
+          if ("navigate" in client) client.navigate(targetUrl).catch(() => {});
+          return;
         }
       }
       if (clients.openWindow) return clients.openWindow(targetUrl);
