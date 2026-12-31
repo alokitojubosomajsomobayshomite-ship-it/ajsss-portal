@@ -838,16 +838,18 @@ if (!("Notification" in window) || Notification.permission !== "granted") return
 try { new Notification(title, { body, icon: LOGO_SRC, badge: LOGO_SRC }); } catch (e) {}
 }
 async function registerServiceWorkerSafe() {
-if (!("serviceWorker" in navigator)) return null;
-const swUrl = "./firebase-messaging-sw.js?v=9";
-try {
-const existing = await navigator.serviceWorker.getRegistration("./");
-if (existing) {
-await existing.update().catch(() => {});
-return existing;
+if (!("serviceWorker" in navigator)) {
+showInAppToast("SW সাপোর্ট নেই", "এই ব্রাউজারে Service Worker সাপোর্ট করে না।");
+return null;
 }
-return await navigator.serviceWorker.register(swUrl, { scope: "./" });
+const swUrl = "./firebase-messaging-sw.js?v=10";
+try {
+const reg = await navigator.serviceWorker.register(swUrl, { scope: "./" });
+await reg.update().catch(() => {});
+return reg;
 } catch (e) {
+const errMsg = e?.message || String(e);
+showInAppToast("SW রেজিস্টার এরর", errMsg);
 return null;
 }
 }
