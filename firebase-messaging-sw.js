@@ -22,15 +22,20 @@ messaging.onBackgroundMessage((payload) => {
   const badge = payload.data?.badge || icon;
   const url = payload.data?.url || payload.fcmOptions?.link || DEFAULT_URL;
 
-  self.registration.showNotification(title, {
+  const options = {
     body,
     icon,
     badge,
-    image: payload.data?.image || undefined,
     data: { url },
     tag: payload.data?.tag || "ajsss-alert",
     renotify: true
-  });
+  };
+
+  if (payload.data?.image) {
+    options.image = payload.data.image;
+  }
+
+  return self.registration.showNotification(title, options);
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -38,10 +43,12 @@ self.addEventListener("notificationclick", (event) => {
   const targetUrl = event.notification.data?.url || DEFAULT_URL;
 
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
         if ("focus" in client) {
-          client.navigate(targetUrl).catch(() => {});
+          try {
+            await client.navigate(targetUrl);
+          } catch (_) {}
           return client.focus();
         }
       }
