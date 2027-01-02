@@ -109,7 +109,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .kpi { background: #fff; border: 1px solid var(--border); border-top: 3px solid var(--secondary); border-radius: 12px; padding: 12px; }
 .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
 .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--primary); }
-.kpi .sub-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 600; }
 .panel { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px; }
 .sheet-banner { background: linear-gradient(125deg, var(--primary), var(--secondary)); color: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; border-left: 5px solid var(--gold); }
 .sheet-banner img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; object-fit: cover; }
@@ -422,6 +421,7 @@ body { background: #fff; }
 <button class="tab-btn" id="tab-admission" onclick="switchAdminTab('admission')">ভর্তি ফি</button>
 <button class="tab-btn" id="tab-monthly" onclick="switchAdminTab('monthly')">মাসিক রেজিস্টার</button>
 <button class="tab-btn" id="tab-approvals" onclick="switchAdminTab('approvals')">পেমেন্ট অনুমোদন<span class="tab-badge" id="adminNotifBadge">0</span></button>
+<button class="tab-btn" id="tab-smsinbox" onclick="switchAdminTab('smsinbox')">SMS অ্যালার্ট<span class="tab-badge" id="smsInboxBadge">0</span></button>
 <button class="tab-btn" id="tab-investments" onclick="switchAdminTab('investments')">বিনিয়োগ</button>
 <button class="tab-btn" id="tab-yearly" onclick="switchAdminTab('yearly')">লভ্যাংশ ও সিমুলেটর</button>
 <button class="tab-btn" id="tab-ie" onclick="switchAdminTab('ie')">আয় / ব্যয়</button>
@@ -430,6 +430,29 @@ body { background: #fff; }
 </div>
 <div class="notif-banner" id="adminNotifBanner"></div>
 <div class="kpi-grid" id="adminKpis"></div>
+
+<div class="panel" id="admin-smsinbox" style="display:none;">
+<div class="sheet-banner">
+<img src="logo.png" alt="লোগো" />
+<div>
+<h2>📲 Alert Helper Deposit SMS Inbox (সব অ্যাডমিনের লাইভ ফিড)</h2>
+<div class="sub">OTP/PIN/Verification ফিল্টারকৃত • একজন কনফার্ম করলে সবার স্ক্রিনে Verified আপডেট হবে</div>
+</div>
+</div>
+<div class="controls" style="margin-bottom:10px;">
+<select id="smsAlertFilter" onchange="renderSmsInboxTable()">
+<option value="ALL">সব অ্যালার্ট</option>
+<option value="Unverified">শুধু Unverified</option>
+<option value="Verified">শুধু Verified</option>
+</select>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>সময়</th><th>চ্যানেল</th><th>পরিমাণ</th><th>রেফারেন্স/শেষ ৪ ডিজিট</th><th>সারসংক্ষেপ</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead>
+<tbody id="smsInboxBody"></tbody>
+</table>
+</div>
+</div>
 
 <div class="panel" id="admin-totalsavings" style="display:none;">
 <div class="sheet-banner"><img src="logo.png" alt="লোগো" /><div><h2>মোট জমা সারসংক্ষেপ (বিগত জমা + চলতি জমা)</h2><div class="sub">সদস্যভিত্তিক মোট সঞ্চয় ও লভ্যাংশের হিসাব</div></div></div>
@@ -460,7 +483,6 @@ oninput="updateAdminAdmissionFee(this.value, false, Number(document.getElementBy
 onchange="updateAdminAdmissionFee(this.value, true, Number(document.getElementById('admissionMonthSelect').value))"
 style="width:130px;" />
 </label>
-<span class="hint" style="margin:0;">প্রতি মাসের এন্ট্রি আলাদা; নিচের টেবিলে Jan–Dec সব মাসের হিসাব দেখা যাবে।</span>
 </div>
 <div class="kpi-grid" id="admissionKpis"></div>
 <div class="table-wrap" style="margin-bottom:12px;">
@@ -528,7 +550,6 @@ style="width:130px;" />
 <button type="button" class="btn-gold" onclick="copyDueListWhatsApp()">📋 বকেয়া WhatsApp কপি</button>
 <button type="button" class="btn-teal" onclick="downloadDueListPNG()">🖼️ বকেয়া তালিকা PNG</button>
 </div>
-<div class="hint">ম্যানুয়াল জমায় অবস্থা <b>Paid</b> করে <b>🧾 রসিদ</b> চাপলে রিকোয়েস্ট ছাড়াই রসিদ ডাউনলোড হবে।</div>
 <div class="table-wrap">
 <table><thead><tr><th>ক্রমিক</th><th>নং</th><th>নাম</th><th>শেয়ার</th><th>নির্ধারিত</th><th>তারিখ</th><th>মাধ্যম</th><th>অবস্থা</th><th>মন্তব্য</th><th>রসিদ</th><th>WhatsApp</th><th>সম্পাদনা</th></tr></thead><tbody id="adminMonthlyBody"></tbody></table>
 </div>
@@ -553,7 +574,6 @@ style="width:130px;" />
 <button class="btn-primary" onclick="addInvestment()">+ বিনিয়োগ যোগ</button>
 </div>
 <div class="kpi-grid" id="invKpis"></div>
-<div class="hint">বিনিয়োগের পরিমাণ নিট স্থিতি থেকে বাদ (<b>−</b>) হয় এবং প্রাপ্ত মুনাফা/ফেরত যুক্ত হয় ও লভ্যাংশ পুলে যায়।</div>
 <div class="table-wrap">
 <table><thead><tr><th>খাত / প্রকল্প</th><th>তারিখ</th><th>বিনিয়োগ (৳)</th><th>অবস্থা</th><th>প্রাপ্ত মুনাফা (৳)</th><th>নিট লাভ/ক্ষতি</th><th>নোট</th><th>অ্যাকশন</th></tr></thead><tbody id="adminInvestmentBody"></tbody></table>
 </div>
@@ -654,7 +674,7 @@ style="width:130px;" />
 
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-<footer class="portal-footer">© 2026 আলোকিত যুব সমাজ সমবায় সমিতি • ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</footer>
+<footer class="portal-footer">© 2027 আলোকিত যুব সমাজ সমবায় সমিতি • ভোজেশ্বর, নড়িয়া, শরীয়তপুর • 📞 ০১৩৫১৩৩৬৩৭৪ • প্রতিষ্ঠিত: ২০২৬</footer>
 
 <script>
 function updateClock() {
@@ -698,6 +718,7 @@ const AUTH_DOMAIN = "ajsss.portal";
 const FCM_VAPID_KEY = "BLhpAvZABdF10yW3jP_jibtzs32WrpwdeGQ3UF1wx1uGQxwnD4J1EN3F-basdc_jbAKMh9MnYpKmDubsfNA_u3U";
 const PUSH_WORKER_URL = "https://samity-alert-worker.mridulkhan950.workers.dev/";
 const PUSH_WORKER_SECRET = "171598";
+const SENSITIVE_RE = /(otp|pin|password|verification|code|এককালীন|যাচাইকরণ)/i;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -720,6 +741,7 @@ let adminEmail = "";
 let currentUid = "";
 let adminState = null;
 let globalInboxAlerts = [];
+let smsAlerts = [];
 let memberCloudNotifs = [];
 let lastMemberStatement = null;
 let currentAvatarMemberNo = "";
@@ -833,6 +855,7 @@ card.innerHTML = `<div class="toast-title">${title}</div><div>${body}</div>`; st
 setTimeout(() => { card.style.opacity = "0"; card.style.transition = "opacity 0.25s ease"; setTimeout(() => card.remove(), 260); }, 5500);
 }
 function showBrowserNotification(title, body, variant = "default") {
+if (SENSITIVE_RE.test(`${title} ${body}`)) return;
 playAlertBeep(); showInAppToast(title, body, variant);
 if (!("Notification" in window) || Notification.permission !== "granted") return;
 try { new Notification(title, { body, icon: LOGO_SRC, badge: LOGO_SRC }); } catch (e) {}
@@ -875,7 +898,7 @@ const fcmToken = await getToken(messaging, { vapidKey: FCM_VAPID_KEY, serviceWor
 if (fcmToken && auth.currentUser) {
 const key = String(memberNo || "guest").trim();
 const docId = `${role || "member"}_${key}_${auth.currentUser.uid.slice(0,8)}`;
-await setDoc(doc(db, "fcmTokens", docId), { authUid: auth.currentUser.uid, email: auth.currentUser.email || "", userKey: key, role: role || "member", token: fcmToken, updatedAt: new Date().toISOString() }, { merge: true });
+await setDoc(doc(db, "fcmTokens", docId), { authUid: auth.currentUser.uid, email: auth.currentUser.email || "", userKey: key, role: role || "member", active: true, token: fcmToken, updatedAt: new Date().toISOString() }, { merge: true });
 if (!messagingListenerBound) { messagingListenerBound = true; onMessage(messaging, (payload) => { showBrowserNotification(payload.notification?.title || "AJSSS আপডেট", payload.notification?.body || "নতুন আপডেট এসেছে।", "success"); }); }
 if (btn) btn.textContent = "✅ Push চালু আছে";
 }
@@ -1116,14 +1139,51 @@ const reqYear = String(reqObj.year || document.getElementById("yearSelect").valu
 const mLbl = Array.isArray(reqObj.monthIndices) && reqObj.monthIndices.length ? reqObj.monthIndices.map(i => MONTHS[i]).join(", ") : MONTHS[reqObj.monthIdx] || "-";
 const status = statusOverride || reqObj.status || "Pending";
 const item = {
-id: reqObj.id, year: reqYear, memberNo: String(reqObj.memberNo), memberName: reqObj.memberName || ("Member " + reqObj.memberNo),
+id: reqObj.id, source: "portal_request", year: reqYear, memberNo: String(reqObj.memberNo), memberName: reqObj.memberName || ("Member " + reqObj.memberNo),
 monthLabel: mLbl, amount: Number(reqObj.amount) || 0, method: reqObj.method || "-", trxId: reqObj.trxId || "-", date: reqObj.date || "",
 status, processedBy: reqObj.processedBy || "", time: new Date().toLocaleTimeString("en-US", { hour12: true }), updatedAt: new Date().toISOString()
 };
 const idx = cur.findIndex(x => x.id === item.id);
 if (idx >= 0) cur[idx] = { ...cur[idx], ...item }; else cur.unshift(item);
-await setDoc(inboxRef, { items: cur.slice(0, 120), updatedAt: new Date().toISOString() }, { merge: true });
+await setDoc(inboxRef, { items: cur.slice(0, 150), updatedAt: new Date().toISOString() }, { merge: true });
 } catch (e) {}
+}
+
+function renderSmsInboxTable() {
+const body = document.getElementById("smsInboxBody");
+const badge = document.getElementById("smsInboxBadge");
+const filter = document.getElementById("smsAlertFilter")?.value || "ALL";
+const unverifiedCount = smsAlerts.filter(it => it.status !== "Verified").length;
+if (badge) { badge.textContent = String(unverifiedCount); badge.style.display = unverifiedCount ? "inline-block" : "none"; }
+if (!body) return;
+const rows = smsAlerts.filter(it => {
+const isVer = it.status === "Verified";
+if (filter === "Unverified") return !isVer;
+if (filter === "Verified") return isVer;
+return true;
+});
+if (!rows.length) { body.innerHTML = `<tr><td colspan="7">কোনো Alert Helper SMS অ্যালার্ট নেই।</td></tr>`; return; }
+body.innerHTML = rows.map(it => {
+const isVer = it.status === "Verified";
+const badgeHtml = isVer ? `<span class="badge-paid">Verified (${it.verifiedBy || "Admin"})</span>` : `<span class="badge-pending">Unverified</span>`;
+const btnHtml = isVer ? `<button class="btn-teal" disabled>কনফার্মড ✓</button>` : `<button class="btn-teal" onclick="claimSmsAlert('${it.id}')">Confirm / Claim</button>`;
+const safeSummary = SENSITIVE_RE.test(it.summary || "") ? "ফিল্টারকৃত অ্যালার্ট" : (it.summary || "-");
+return `<tr><td>${it.time || "-"}</td><td><b>${it.channel || "SMS"}</b></td><td class="num"><b>${fmt(it.amount)}</b></td><td>${it.refLast4 || it.trxId || "-"}</td><td class="name-col">${safeSummary}</td><td>${badgeHtml}</td><td>${btnHtml}</td></tr>`;
+}).join("");
+}
+
+async function claimSmsAlert(alertId) {
+const actor = adminEmail || "Admin";
+const inboxRef = doc(db, "admin_inbox", "alerts");
+const snap = await getDoc(inboxRef);
+const items = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items.slice() : [];
+const idx = items.findIndex(x => x.id === alertId);
+if (idx < 0) return;
+if (items[idx].status === "Verified") { showInAppToast("ইতিমধ্যে যাচাইকৃত", `এটি ইতিমধ্যে ${items[idx].verifiedBy || "অন্য অ্যাডমিন"} কনফার্ম করেছেন।`); return; }
+items[idx] = { ...items[idx], status: "Verified", verifiedBy: actor, verifiedAt: new Date().toISOString() };
+await setDoc(inboxRef, { items, updatedAt: new Date().toISOString() }, { merge: true });
+logAdminAction("PAYMENT", `SMS Alert ${alertId} (${fmt(items[idx].amount)}) ${actor} দ্বারা Verified হয়েছে।`, { notifyAdmins: true, pushTitle: "AJSSS SMS Verified" });
+showInAppToast("কনফার্ম সম্পন্ন", `Alert ${alertId} Verified হয়েছে।`, "success");
 }
 
 function startAdminCrossYearInboxSync() {
@@ -1131,7 +1191,18 @@ detachGlobalInboxListener();
 globalInboxUnsub = onSnapshot(doc(db, "admin_inbox", "alerts"), (snap) => {
 const items = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
 const activeYear = String(document.getElementById("yearSelect").value);
-const crossPending = items.filter(it => it.status === "Pending" && String(it.year) !== activeYear);
+const smsOnly = items.filter(it => (it.source === "alert_helper" || it.channel) && !SENSITIVE_RE.test(it.summary || ""));
+smsOnly.forEach(it => {
+const key = "SMS-" + it.id;
+if (!lastNotifIds.has(key) && it.status !== "Verified") {
+lastNotifIds.add(key);
+showBrowserNotification(`📲 ${it.channel || "Deposit"} SMS অ্যালার্ট`, `${fmt(it.amount)} • Ref: ${it.refLast4 || "-"}`, "default");
+}
+});
+smsAlerts = smsOnly;
+renderSmsInboxTable();
+
+const crossPending = items.filter(it => it.source !== "alert_helper" && it.status === "Pending" && String(it.year) !== activeYear);
 crossPending.forEach(it => {
 const alertKey = "INBOX-" + it.id + "-" + it.year;
 if (!lastNotifIds.has(alertKey)) {
@@ -1155,7 +1226,7 @@ const activeYear = String(document.getElementById("yearSelect")?.value || "");
 const cloudNotifs = Array.isArray(adminState?.adminNotifications) ? adminState.adminNotifications : [];
 const unread = cloudNotifs.filter(n => !n.read);
 unread.forEach(n => { if (n.id && !lastNotifIds.has(n.id)) { lastNotifIds.add(n.id); showBrowserNotification("AJSSS অ্যাডমিন আপডেট", n.message, "default"); } });
-const crossPending = (globalInboxAlerts || []).filter(it => it.status === "Pending" && String(it.year) !== activeYear);
+const crossPending = (globalInboxAlerts || []).filter(it => it.source !== "alert_helper" && it.status === "Pending" && String(it.year) !== activeYear);
 const localPending = (adminState?.paymentRequests || []).filter(r => r.status === "Pending").length;
 const totalBadge = localPending + crossPending.length;
 const badge = document.getElementById("adminNotifBadge"), banner = document.getElementById("adminNotifBanner");
@@ -1527,7 +1598,7 @@ await adminSave(); showInAppToast("সিদ্ধান্ত আপডেট",
 } finally { actionInFlight.delete(lockKey); }
 }
 
-function switchAdminTab(t) { ["savings","totalsavings","totaldividend","admission","monthly","approvals","investments","yearly","ie","notices","activity"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
+function switchAdminTab(t) { ["savings","totalsavings","totaldividend","admission","monthly","approvals","smsinbox","investments","yearly","ie","notices","activity"].forEach(x => { document.getElementById("tab-"+x).classList.toggle("active", x===t); document.getElementById("admin-"+x).style.display = x===t ? "block" : "none"; }); renderAdminAll(); }
 function computeMonthlyIE() {
 const rate = Number(document.getElementById("shareRate").value) || 2000;
 const admissionFee = getTotalAdmissionFee();
@@ -1573,14 +1644,7 @@ const totalExpenseAll = prevExpense + curExpense;
 const prevBalance = Number.isFinite(Number(adminState?.prevNetBalance)) ? Number(adminState.prevNetBalance) : (Number(adminState?.openingBalance) || 0);
 const curBalance = Number(ie?.currentNet) || 0;
 const totalBalanceAll = prevBalance + curBalance;
-return {
-totalPrev, totalCur, totalDeposits,
-totalPrevDiv, totalCurDiv, totalAllDividends,
-prevAdmissionFee, curAdmissionFee, totalAdmissionFeeAll,
-prevInvestmentCapital, curInvestmentCapital, totalInvestmentCapitalAll,
-prevExpense, curExpense, totalExpenseAll,
-prevBalance, curBalance, totalBalanceAll
-};
+return { totalPrev, totalCur, totalDeposits, totalPrevDiv, totalCurDiv, totalAllDividends, prevAdmissionFee, curAdmissionFee, totalAdmissionFeeAll, prevInvestmentCapital, curInvestmentCapital, totalInvestmentCapitalAll, prevExpense, curExpense, totalExpenseAll, prevBalance, curBalance, totalBalanceAll };
 }
 function renderAdminTotalSavings() { if (!adminState) return; const { rows, totalPrev, totalCur, totalDeposits } = computeAdminTotals(); const kpis = document.getElementById("totalSavingsKpis"); if (kpis) kpis.innerHTML = `<div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(totalPrev)}</div></div><div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(totalCur)}</div></div><div class="kpi"><div class="lbl">মোট জমা (বিগত+চলতি)</div><div class="val">${fmt(totalDeposits)}</div></div>`; const body = document.getElementById("adminTotalSavingsBody"); if (body) body.innerHTML = rows.map(r => `<tr><td><b>${r.m.no}</b></td><td class="name-col">${r.m.name}</td><td>${r.m.shares}</td><td class="num">${fmt(r.prev)}</td><td class="num">${fmt(r.cur)}</td><td class="num"><b>${fmt(r.base)}</b></td><td class="num">${fmt(r.prevDividend)}</td><td class="num">${fmt(r.dividend)}</td><td class="num"><b>${fmt(r.grand)}</b></td></tr>`).join(""); }
 function renderAdminTotalDividend() { if (!adminState) return; const rawSim = document.getElementById("simPoolInput")?.value, overridePool = (rawSim !== "" && rawSim !== undefined) ? Number(rawSim) : null, { rows, totalPrevDiv, totalCurDiv, totalAllDividends } = computeAdminTotals(overridePool); const kpis = document.getElementById("totalDividendKpis"); if (kpis) kpis.innerHTML = `<div class="kpi"><div class="lbl">বিগত লভ্যাংশ</div><div class="val">${fmt(totalPrevDiv)}</div></div><div class="kpi"><div class="lbl">চলতি লভ্যাংশ</div><div class="val">${fmt(totalCurDiv)}</div></div><div class="kpi"><div class="lbl">মোট লভ্যাংশ (বিগত+চলতি)</div><div class="val">${fmt(totalAllDividends)}</div></div>`; const body = document.getElementById("adminTotalDividendBody"); if (body) body.innerHTML = rows.map(r => `<tr><td><b>${r.m.no}</b></td><td class="name-col">${r.m.name}</td><td>${r.m.shares}</td><td class="num">${fmt(r.base)}</td><td class="num">${fmt(r.prevDividend)}</td><td class="num">${fmt(r.dividend)}</td><td class="num"><b>${fmt(r.totalDividend)}</b></td><td class="num"><b>${fmt(r.grand)}</b></td></tr>`).join(""); }
@@ -1597,18 +1661,12 @@ const prevFeeAll = Number(adminState.prevAdmissionFee) || 0;
 const curFeeAll = getTotalAdmissionFee();
 const totalFeeAll = prevFeeAll + curFeeAll;
 const selectedMonthFee = getAdmissionMonthAmount(selMonthIdx);
-
-const tabInput = document.getElementById("admissionTabInput");
-if (tabInput && document.activeElement !== tabInput) tabInput.value = selectedMonthFee;
+const tabInput = document.getElementById("admissionTabInput"); if (tabInput && document.activeElement !== tabInput) tabInput.value = selectedMonthFee;
 const ieMonthIdx = Number(document.getElementById("ieMonthSelect")?.value ?? selMonthIdx);
-const ieInput = document.getElementById("adminAdmissionFee");
-if (ieInput && document.activeElement !== ieInput) ieInput.value = getAdmissionMonthAmount(ieMonthIdx);
-
+const ieInput = document.getElementById("adminAdmissionFee"); if (ieInput && document.activeElement !== ieInput) ieInput.value = getAdmissionMonthAmount(ieMonthIdx);
 const kpis = document.getElementById("admissionKpis");
 if (kpis) kpis.innerHTML = `<div class="kpi"><div class="lbl">বিগত ভর্তি ফি</div><div class="val">${fmt(prevFeeAll)}</div></div><div class="kpi"><div class="lbl">চলতি ভর্তি ফি</div><div class="val">${fmt(curFeeAll)}</div></div><div class="kpi"><div class="lbl">মোট ভর্তি ফি (বিগত+চলতি)</div><div class="val">${fmt(totalFeeAll)}</div></div><div class="kpi"><div class="lbl">${MONTHS[selMonthIdx]} ভর্তি ফি</div><div class="val">${fmt(selectedMonthFee)}</div></div><div class="kpi"><div class="lbl">রিকোয়েস্ট থেকে অনুমোদিত</div><div class="val">${fmt(approvedSumAll)}</div></div><div class="kpi"><div class="lbl">অপেক্ষমাণ (Pending)</div><div class="val">${fmt(pendingSumAll)}</div></div><div class="kpi"><div class="lbl">মোট সদস্য (অনুমোদিত)</div><div class="val">${approvedAll.length} জন</div></div>`;
-
-const mBody = document.getElementById("adminAdmissionMonthlyBody");
-const mFoot = document.getElementById("adminAdmissionMonthlyFoot");
+const mBody = document.getElementById("adminAdmissionMonthlyBody"), mFoot = document.getElementById("adminAdmissionMonthlyFoot");
 let sumReqApproved = 0, sumManualDiff = 0, sumMonthTotal = 0;
 if (mBody) {
 mBody.innerHTML = MONTHS.map((mName, idx) => {
@@ -1621,7 +1679,6 @@ return `<tr ${isSelected}><td><b>${mName} (${MONTHS_BN[idx]})</b></td><td class=
 }).join("");
 }
 if (mFoot) mFoot.innerHTML = `<tr class="total-row"><td>মোট (Jan–Dec)</td><td class="num">${fmt(sumReqApproved)}</td><td class="num">${fmt(sumManualDiff)}</td><td class="num">${fmt(sumMonthTotal)}</td><td>-</td></tr>`;
-
 const body = document.getElementById("adminAdmissionBody"), foot = document.getElementById("adminAdmissionFoot");
 if (!body) return;
 if (!allReqs.length) {
@@ -1664,31 +1721,24 @@ const totalShares = adminState.members.reduce((s, m) => s + (Number(m.shares)||0
 document.getElementById("adminKpis").innerHTML = `
 <div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">${adminState.members.length} জন</div></div>
 <div class="kpi"><div class="lbl">মোট শেয়ার</div><div class="val">${totalShares} টি</div></div>
-
 <div class="kpi"><div class="lbl">বিগত জমা</div><div class="val">${fmt(k.totalPrev)}</div></div>
 <div class="kpi"><div class="lbl">চলতি জমা</div><div class="val">${fmt(k.totalCur)}</div></div>
 <div class="kpi"><div class="lbl">মোট জমা (বিগত+চলতি)</div><div class="val">${fmt(k.totalDeposits)}</div></div>
-
 <div class="kpi"><div class="lbl">বিগত লভ্যাংশ</div><div class="val">${fmt(k.totalPrevDiv)}</div></div>
 <div class="kpi"><div class="lbl">চলতি লভ্যাংশ</div><div class="val">${fmt(k.totalCurDiv)}</div></div>
 <div class="kpi"><div class="lbl">মোট লভ্যাংশ (বিগত+চলতি)</div><div class="val">${fmt(k.totalAllDividends)}</div></div>
-
 <div class="kpi"><div class="lbl">বিগত ভর্তি ফি</div><div class="val">${fmt(k.prevAdmissionFee)}</div></div>
 <div class="kpi"><div class="lbl">চলতি ভর্তি ফি</div><div class="val">${fmt(k.curAdmissionFee)}</div></div>
 <div class="kpi"><div class="lbl">মোট ভর্তি ফি (বিগত+চলতি)</div><div class="val">${fmt(k.totalAdmissionFeeAll)}</div></div>
-
 <div class="kpi"><div class="lbl">বিগত বিনিয়োগ</div><div class="val">${fmt(k.prevInvestmentCapital)}</div></div>
 <div class="kpi"><div class="lbl">চলতি বিনিয়োগ</div><div class="val">${fmt(k.curInvestmentCapital)}</div></div>
 <div class="kpi"><div class="lbl">মোট বিনিয়োগ (বিগত+চলতি)</div><div class="val">${fmt(k.totalInvestmentCapitalAll)}</div></div>
-
 <div class="kpi"><div class="lbl">বিগত ব্যয়</div><div class="val">${fmt(k.prevExpense)}</div></div>
 <div class="kpi"><div class="lbl">চলতি ব্যয়</div><div class="val">${fmt(k.curExpense)}</div></div>
 <div class="kpi"><div class="lbl">মোট ব্যয় (বিগত+চলতি)</div><div class="val">${fmt(k.totalExpenseAll)}</div></div>
-
 <div class="kpi"><div class="lbl">বিগত স্থিতি</div><div class="val">${fmt(k.prevBalance)}</div></div>
 <div class="kpi"><div class="lbl">চলতি স্থিতি</div><div class="val" style="color:${k.curBalance<0?'var(--due-fg)':'var(--primary)'}">${fmt(k.curBalance)}</div></div>
 <div class="kpi"><div class="lbl">মোট স্থিতি (বিগত+চলতি)</div><div class="val" style="color:${k.totalBalanceAll<0?'var(--due-fg)':'var(--primary)'}">${fmt(k.totalBalanceAll)}</div></div>
-
 <div class="kpi"><div class="lbl">অপেক্ষমাণ অনুমোদন</div><div class="val">${pendingCount} টি</div></div>
 `;
 }
@@ -1696,7 +1746,7 @@ function renderAdminAll() {
 if (!adminState) return;
 const { ie } = computeAdminTotals();
 renderAdminKpisOnly(ie);
-saveAndRenderPortalStats(adminState.members); renderAdminNotifications(); renderAdminSavings(); renderAdminTotalSavings(); renderAdminTotalDividend(); renderAdminAdmission(); renderAdminMonthly(); renderAdminApprovals(); renderAdminInvestments(); renderAdminYearly(); renderAdminIE(); renderAdminActivityLog();
+saveAndRenderPortalStats(adminState.members); renderAdminNotifications(); renderSmsInboxTable(); renderAdminSavings(); renderAdminTotalSavings(); renderAdminTotalDividend(); renderAdminAdmission(); renderAdminMonthly(); renderAdminApprovals(); renderAdminInvestments(); renderAdminYearly(); renderAdminIE(); renderAdminActivityLog();
 document.getElementById("adminNoticeList").innerHTML = (adminState.notices||[]).map((n,i)=>`<div class="ie-item"><span>${n.text} (${n.date})</span><button class="del-btn" onclick="delNotice(${i})">মুছুন</button></div>`).join("");
 document.getElementById("adminRulesTextarea").value = (adminState.rules||[]).join("\n");
 }
@@ -1716,7 +1766,7 @@ adminState.members.forEach((m, idx) => { if (q && !m.name.toLowerCase().includes
 function renderAdminApprovals() {
 const activeYear = String(document.getElementById("yearSelect")?.value || "");
 const curReqs = (adminState?.paymentRequests || []).map(r => ({ ...r, year: String(r.year || activeYear) }));
-const crossReqs = (globalInboxAlerts || []).filter(it => it.status === "Pending" && String(it.year) !== activeYear && !curReqs.some(c => c.id === it.id));
+const crossReqs = (globalInboxAlerts || []).filter(it => it.source !== "alert_helper" && it.status === "Pending" && String(it.year) !== activeYear && !curReqs.some(c => c.id === it.id));
 const reqs = [...crossReqs, ...curReqs];
 document.getElementById("adminApprovalBody").innerHTML = reqs.length ? reqs.map(r => {
 const badge = r.status === "Approved" ? "badge-paid" : (r.status === "Rejected" ? "badge-due" : "badge-pending");
@@ -1738,23 +1788,13 @@ const num = Math.max(0, Number(val) || 0);
 adminState.admissionFeeByMonth = toMonthArray(adminState.admissionFeeByMonth);
 adminState.admissionFeeByMonth[targetMonth] = [{ amount: num }];
 adminState.admissionFee = getTotalAdmissionFee();
-const ieInput = document.getElementById("adminAdmissionFee");
-const tabInput = document.getElementById("admissionTabInput");
-const ieMonthIdx = Number(document.getElementById("ieMonthSelect")?.value ?? 0);
-const admMonthIdx = Number(document.getElementById("admissionMonthSelect")?.value ?? 0);
+const ieInput = document.getElementById("adminAdmissionFee"), tabInput = document.getElementById("admissionTabInput");
+const ieMonthIdx = Number(document.getElementById("ieMonthSelect")?.value ?? 0), admMonthIdx = Number(document.getElementById("admissionMonthSelect")?.value ?? 0);
 if (ieInput && document.activeElement !== ieInput) ieInput.value = getAdmissionMonthAmount(ieMonthIdx);
 if (tabInput && document.activeElement !== tabInput) tabInput.value = getAdmissionMonthAmount(admMonthIdx);
-const ie = computeMonthlyIE();
-renderAdminKpisOnly(ie);
-renderAdminIE();
-renderAdminAdmission();
-setPill("অসংরক্ষিত পরিবর্তন");
+const ie = computeMonthlyIE(); renderAdminKpisOnly(ie); renderAdminIE(); renderAdminAdmission(); setPill("অসংরক্ষিত পরিবর্তন");
 clearTimeout(admissionFeeSaveTimer);
-const saveNow = async () => {
-admissionFeeSaveTimer = null;
-logAdminAction("IE", `${MONTHS[targetMonth]} মাসের ভর্তি ফি ${fmt(num)} করা হয়েছে।`);
-await adminSave();
-};
+const saveNow = async () => { admissionFeeSaveTimer = null; logAdminAction("IE", `${MONTHS[targetMonth]} মাসের ভর্তি ফি ${fmt(num)} করা হয়েছে।`); await adminSave(); };
 if (immediate) saveNow(); else admissionFeeSaveTimer = setTimeout(saveNow, 900);
 }
 
@@ -1790,6 +1830,7 @@ uploadMemberAvatar, saveMemberProfileInfo, showPasswordResetHelp,
 syncRateFromSavings, syncRateFromMonthly, carryoverYearToNext,
 togglePayMonthMenu, onPayMonthChange, submitPaymentRequest,
 jumpToRequestYear, markAdminNotifsRead, markMemberNotifsRead,
+renderSmsInboxTable, claimSmsAlert,
 renderAdminActivityLog, markActivityRead, downloadActivityLogCSV,
 downloadReceipt, downloadManualReceipt, downloadMemberStatementCSV, downloadMemberStatementPDF, downloadBackupJSON,
 adminLoad, adminSave, addMemberWithPin, viewMemberPin, resetMemberPassword,
